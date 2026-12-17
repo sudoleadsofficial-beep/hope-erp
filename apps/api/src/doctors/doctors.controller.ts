@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Role } from '../auth/roles';
+import { generateNextSequentialId, ID_LOCK_KEYS } from '../common/id-generator';
 import { PrismaService } from '../common/prisma.service';
 import { UpsertDoctorDto } from './dto';
 
@@ -12,7 +13,7 @@ export class DoctorsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST, Role.STAFF)
   listDoctors(@Query('take') take?: string, @Query('skip') skip?: string) {
     const limit = Math.min(Number(take ?? 1000), 1000);
     const offset = Math.max(Number(skip ?? 0), 0);
@@ -26,21 +27,32 @@ export class DoctorsController {
   @Post()
   @Roles(Role.ADMIN, Role.RECEPTIONIST)
   createDoctor(@Body() body: UpsertDoctorDto) {
-    return this.prisma.doctor.create({
-      data: {
-        id: body.id ?? `D${Date.now()}`,
-        name: body.name,
-        age: body.age,
-        gender: body.gender,
-        contact: body.contact,
-        email: body.email,
-        address: body.address,
-        specialization: body.specialization,
-        qualification: body.qualification,
-        availability: body.availability,
-        consultationFee: body.consultationFee,
-        licenseNumber: body.licenseNumber
-      }
+    return this.prisma.$transaction(async (tx) => {
+      const id = body.id?.trim()
+        ? body.id.trim()
+        : await generateNextSequentialId(tx, {
+            table: 'Doctor',
+            prefix: 'D',
+            padLength: 3,
+            lockKey: ID_LOCK_KEYS.DOCTOR
+          });
+
+      return tx.doctor.create({
+        data: {
+          id,
+          name: body.name,
+          age: body.age,
+          gender: body.gender,
+          contact: body.contact,
+          email: body.email,
+          address: body.address,
+          specialization: body.specialization,
+          qualification: body.qualification,
+          availability: body.availability,
+          consultationFee: body.consultationFee,
+          licenseNumber: body.licenseNumber
+        }
+      });
     });
   }
 

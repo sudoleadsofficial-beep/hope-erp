@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { pingApi } from '@/lib/api';
+import { IS_DEMO_MODE, pingApi } from '@/lib/api';
 
 /**
  * checking: first health check in flight
@@ -16,11 +16,11 @@ const RETRY_EVERY_MS = 4000;
 const GIVE_UP_AFTER_MS = 120_000;
 
 export function useServerStatus() {
-  const [status, setStatus] = useState<ServerStatus>('checking');
+  const [status, setStatus] = useState<ServerStatus>(IS_DEMO_MODE ? 'ready' : 'checking');
   const [elapsed, setElapsed] = useState(0);
   const [wasAsleep, setWasAsleep] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const statusRef = useRef<ServerStatus>('checking');
+  const statusRef = useRef<ServerStatus>(IS_DEMO_MODE ? 'ready' : 'checking');
 
   const update = (next: ServerStatus) => {
     statusRef.current = next;
@@ -28,6 +28,11 @@ export function useServerStatus() {
   };
 
   useEffect(() => {
+    if (IS_DEMO_MODE) {
+      update('ready');
+      return;
+    }
+
     let cancelled = false;
     const started = Date.now();
     update('checking');
@@ -68,7 +73,13 @@ export function useServerStatus() {
   }, [attempt]);
 
   /** Start checking again, e.g. after a request failed or the user pressed "Try again". */
-  const recheck = useCallback(() => setAttempt((a) => a + 1), []);
+  const recheck = useCallback(() => {
+    if (IS_DEMO_MODE) {
+      update('ready');
+      return;
+    }
+    setAttempt((a) => a + 1);
+  }, []);
 
   return { status, elapsed, wasAsleep, recheck };
 }

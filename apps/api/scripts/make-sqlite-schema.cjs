@@ -6,7 +6,7 @@ const path = require('path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'prisma', 'schema.prisma'), 'utf8');
 
 const schema = source
-  .replace(/provider\s*=\s*"sqlserver"/, 'provider = "sqlite"')
+  .replace(/provider\s*=\s*"(sqlserver|postgresql)"/, 'provider = "sqlite"')
   .replace(/provider\s*=\s*"prisma-client-js"/, 'provider      = "prisma-client-js"\n  binaryTargets = ["native", "rhel-openssl-3.0.x"]')
   .replace(/\s@db\.\w+(\([^)]*\))?/g, '');
 

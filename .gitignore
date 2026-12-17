@@ -22,3 +22,4 @@ dist/
 
 # Blocked by Windows Defender (false positive); START_HMS.bat covers the same task
 START_HMS.ps1
+.vercel

@@ -50,27 +50,27 @@ export function BillingWorkspace() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'PAID':
-        return 'text-green-600 bg-green-50';
+        return 'text-[#25845B] bg-[#EBF5F0]';
       case 'UNPAID':
-        return 'text-red-600 bg-red-50';
+        return 'text-[#D9534F] bg-[#FDF1F0]';
       case 'DRAFT':
-        return 'text-gray-600 bg-gray-50';
+        return 'text-[#718096] bg-[#F1F5F9]';
       case 'CANCELLED':
-        return 'text-red-800 bg-red-100';
+        return 'text-[#D9534F] bg-[#FDF1F0]';
       default:
-        return 'text-gray-600 bg-gray-50';
+        return 'text-[#718096] bg-[#F1F5F9]';
     }
   };
 
   const createInvoice = async () => {
-    if (isSubmitting || !newInvoice.invoiceNo || !newInvoice.date || !newInvoice.patientId || !newInvoice.patientName) return;
+    if (isSubmitting || !newInvoice.date || !newInvoice.patientId || !newInvoice.patientName) return;
     const items = newInvoice.items?.length
       ? newInvoice.items
       : [{ description: 'Consultation Fee', quantity: 1, unitPrice: 1500, amount: 1500 }];
     const subtotal = Number(items.reduce((sum, item) => sum + item.amount, 0).toFixed(2));
     const invoice: Invoice = {
-      id: `INV${Date.now()}`,
-      invoiceNo: newInvoice.invoiceNo,
+      id: '',
+      invoiceNo: newInvoice.invoiceNo?.trim() ?? '',
       patientId: newInvoice.patientId,
       patientName: newInvoice.patientName,
       status: newInvoice.status ?? 'DRAFT',
@@ -181,17 +181,17 @@ export function BillingWorkspace() {
       <div className="grid grid-cols-4 gap-4">
         <div className="rounded-lg border border-gray-300 bg-white p-5">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total Revenue</p>
-          <p className="text-2xl font-bold text-green-700 mt-1">Rs. {revenueStats.totalPaid.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-[#25845B] mt-1">Rs. {revenueStats.totalPaid.toLocaleString()}</p>
           <p className="text-xs text-gray-500 mt-1">{revenueStats.paidCount} paid invoice{revenueStats.paidCount !== 1 ? 's' : ''}</p>
         </div>
         <div className="rounded-lg border border-gray-300 bg-white p-5">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Outstanding</p>
-          <p className="text-2xl font-bold text-red-600 mt-1">Rs. {revenueStats.totalUnpaid.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-[#D9534F] mt-1">Rs. {revenueStats.totalUnpaid.toLocaleString()}</p>
           <p className="text-xs text-gray-500 mt-1">{revenueStats.unpaidCount} unpaid invoice{revenueStats.unpaidCount !== 1 ? 's' : ''}</p>
         </div>
         <div className="rounded-lg border border-gray-300 bg-white p-5">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">This Month</p>
-          <p className="text-2xl font-bold text-[#5b8ab8] mt-1">Rs. {revenueStats.thisMonthRevenue.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-[#2457A7] mt-1">Rs. {revenueStats.thisMonthRevenue.toLocaleString()}</p>
           <p className="text-xs text-gray-500 mt-1">Paid invoices only</p>
         </div>
         <div className="rounded-lg border border-gray-300 bg-white p-5">
@@ -395,10 +395,10 @@ export function BillingWorkspace() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="inv-no">Invoice Number *</Label>
+                <Label htmlFor="inv-no">Invoice Number (Auto if blank)</Label>
                 <Input
                   id="inv-no"
-                  placeholder="e.g., B001"
+                  placeholder="Auto-generated (e.g., INV-011)"
                   value={newInvoice.invoiceNo ?? ''}
                   onChange={(event) => setNewInvoice({ ...newInvoice, invoiceNo: event.target.value })}
                 />

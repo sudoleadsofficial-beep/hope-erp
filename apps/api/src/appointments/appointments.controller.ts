@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Role } from '../auth/roles';
+import { generateNextSequentialId, ID_LOCK_KEYS } from '../common/id-generator';
 import { PrismaService } from '../common/prisma.service';
 import { UpsertAppointmentDto } from './dto';
 
@@ -25,12 +26,18 @@ export class AppointmentsController {
   }
 
   @Post()
-  @Roles(Role.ADMIN, Role.RECEPTIONIST)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.STAFF)
   async createAppointment(@Body() body: UpsertAppointmentDto) {
+    const apptDate = new Date(body.date);
+    const startOfDay = new Date(apptDate);
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const endOfDay = new Date(apptDate);
+    endOfDay.setUTCHours(23, 59, 59, 999);
+
     const conflict = await this.prisma.appointment.findFirst({
       where: {
         doctorId: body.doctorId,
-        date: new Date(body.date),
+        date: { gte: startOfDay, lte: endOfDay },
         time: body.time,
         status: { notIn: ['Cancelled'] }
       }
@@ -38,28 +45,45 @@ export class AppointmentsController {
     if (conflict) {
       throw new ConflictException(`This doctor already has an appointment at ${body.date} ${body.time}`);
     }
-    return this.prisma.appointment.create({
-      data: {
-        id: body.id ?? `APT${Date.now()}`,
-        patientId: body.patientId,
-        doctorId: body.doctorId,
-        date: new Date(body.date),
-        time: body.time,
-        status: body.status,
-        type: body.type ?? 'In-Person',
-        notes: body.notes
-      },
-      include: { patient: true, doctor: true }
+    return this.prisma.$transaction(async (tx) => {
+      const id = body.id?.trim()
+        ? body.id.trim()
+        : await generateNextSequentialId(tx, {
+            table: 'Appointment',
+            prefix: 'APT',
+            padLength: 3,
+            lockKey: ID_LOCK_KEYS.APPOINTMENT
+          });
+
+      return tx.appointment.create({
+        data: {
+          id,
+          patientId: body.patientId,
+          doctorId: body.doctorId,
+          date: new Date(body.date),
+          time: body.time,
+          status: body.status,
+          type: body.type ?? 'In-Person',
+          notes: body.notes
+        },
+        include: { patient: true, doctor: true }
+      });
     });
   }
 
   @Put(':id')
-  @Roles(Role.ADMIN, Role.RECEPTIONIST, Role.DOCTOR)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.STAFF)
   async updateAppointment(@Param('id') id: string, @Body() body: UpsertAppointmentDto) {
+    const apptDate = new Date(body.date);
+    const startOfDay = new Date(apptDate);
+    startOfDay.setUTCHours(0, 0, 0, 0);
+    const endOfDay = new Date(apptDate);
+    endOfDay.setUTCHours(23, 59, 59, 999);
+
     const conflict = await this.prisma.appointment.findFirst({
       where: {
         doctorId: body.doctorId,
-        date: new Date(body.date),
+        date: { gte: startOfDay, lte: endOfDay },
         time: body.time,
         status: { notIn: ['Cancelled'] },
         id: { not: id }

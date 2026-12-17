@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { doctors as initialDoctors } from '@/lib/mock-data';
-import { hospitalApi } from '@/lib/api';
+import { IS_DEMO_MODE, hospitalApi } from '@/lib/api';
 import type { Doctor } from '@/types/hospital';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -74,7 +74,7 @@ function DoctorForm({
 }
 
 export function DoctorsWorkspace() {
-  const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
+  const [doctors, setDoctors] = useState<Doctor[]>(IS_DEMO_MODE ? initialDoctors : []);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
@@ -114,7 +114,7 @@ export function DoctorsWorkspace() {
 
   const handleAddDoctor = () => {
     setFormData({
-      id: 'D' + Math.random().toString(36).substr(2, 9).toUpperCase(),
+      id: '',
       name: '',
       age: 30,
       gender: 'Male',
@@ -239,7 +239,7 @@ export function DoctorsWorkspace() {
                   <td className="border border-gray-300 px-4 py-2">{doctor.qualification}</td>
                   <td className="border border-gray-300 px-4 py-2">Rs. {doctor.consultationFee}</td>
                   <td className="border border-gray-300 px-4 py-2">
-                    <span className={`rounded px-2 py-0.5 text-xs font-semibold ${doctor.availability === 'yes' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                    <span className={`rounded px-2 py-0.5 text-xs font-semibold ${doctor.availability === 'yes' ? 'bg-[#EBF5F0] text-[#25845B]' : 'bg-[#FDF1F0] text-[#D9534F]'}`}>
                       {doctor.availability === 'yes' ? 'Available' : 'Unavailable'}
                     </span>
                   </td>
@@ -276,7 +276,7 @@ export function DoctorsWorkspace() {
                 <div><p className="font-semibold text-gray-700">License / PMDC No.:</p><p>{selectedDoctor.licenseNumber || 'N/A'}</p></div>
                 <div><p className="font-semibold text-gray-700">Consultation Fee:</p><p>Rs. {selectedDoctor.consultationFee}</p></div>
                 <div><p className="font-semibold text-gray-700">Availability:</p>
-                  <span className={`rounded px-2 py-0.5 text-xs font-semibold ${selectedDoctor.availability === 'yes' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                  <span className={`rounded px-2 py-0.5 text-xs font-semibold ${selectedDoctor.availability === 'yes' ? 'bg-[#EBF5F0] text-[#25845B]' : 'bg-[#FDF1F0] text-[#D9534F]'}`}>
                     {selectedDoctor.availability === 'yes' ? 'Available' : 'Not Available'}
                   </span>
                 </div>
@@ -285,7 +285,7 @@ export function DoctorsWorkspace() {
               <div className="flex gap-3 justify-end pt-4 border-t">
                 <Button variant="outline" onClick={() => setSelectedDoctor(null)}>Close</Button>
                 <Button variant="outline" onClick={() => handleEditDoctor(selectedDoctor)}>Edit</Button>
-                <Button variant="outline" className="text-red-600 hover:text-red-700" onClick={() => handleDeleteDoctor(selectedDoctor.id)}>Delete</Button>
+                <Button variant="outline" className="text-[#D9534F] hover:text-[#C9302C]" onClick={() => handleDeleteDoctor(selectedDoctor.id)}>Delete</Button>
               </div>
             </div>
           )}

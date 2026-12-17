@@ -39,8 +39,9 @@ export class InvoiceItemDto {
 }
 
 export class UpsertInvoiceDto {
+  @IsOptional()
   @IsString()
-  invoiceNo!: string;
+  invoiceNo?: string;
 
   @IsString()
   patientId!: string;

@@ -12,7 +12,7 @@ export class WardsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.STAFF)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST, Role.STAFF)
   listWards() {
     return this.prisma.ward.findMany({ orderBy: { name: 'asc' } });
   }

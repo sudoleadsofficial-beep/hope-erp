@@ -12,9 +12,8 @@ if (fs.existsSync(envPath)) {
   }
 }
 
-if (process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = process.env.DATABASE_URL.replace('encrypt=false', 'encrypt=DANGER_PLAINTEXT');
-}
+// Database URL is used directly for PostgreSQL
+
 
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient({

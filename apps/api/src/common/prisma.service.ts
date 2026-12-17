@@ -10,7 +10,7 @@ function readProjectDatabaseUrl() {
   const envFile = readFileSync(envPath, 'utf8');
   const line = envFile.split(/\r?\n/).find((entry) => entry.trim().startsWith('DATABASE_URL='));
   const databaseUrl = line?.split('=').slice(1).join('=').trim().replace(/^"|"$/g, '') ?? process.env.DATABASE_URL;
-  return databaseUrl?.replace('encrypt=false', 'encrypt=DANGER_PLAINTEXT');
+  return databaseUrl;
 }
 
 @Injectable()

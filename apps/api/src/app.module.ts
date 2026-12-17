@@ -6,6 +6,7 @@ import { BillingModule } from './billing/billing.module';
 import { PrismaService } from './common/prisma.service';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthController } from './health.controller';
+import { InvitationsModule } from './invitations/invitations.module';
 import { PatientsModule } from './patients/patients.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { UsersModule } from './users/users.module';
@@ -22,6 +23,7 @@ import { WardsModule } from './wards/wards.module';
     PharmacyModule,
     BillingModule,
     UsersModule,
+    InvitationsModule,
     WardsModule,
     VitalsModule
   ],

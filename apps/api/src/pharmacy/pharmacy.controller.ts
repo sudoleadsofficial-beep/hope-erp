@@ -12,7 +12,7 @@ export class PharmacyController {
   constructor(private readonly pharmacy: PharmacyService) {}
 
   @Get('medicines')
-  @Roles(Role.ADMIN, Role.DOCTOR, Role.PHARMACIST)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST, Role.STAFF)
   listMedicines(@Query('search') search?: string, @Query('category') category?: string) {
     return this.pharmacy.listMedicines({ search, category });
   }
@@ -36,7 +36,7 @@ export class PharmacyController {
   }
 
   @Get('dispensations')
-  @Roles(Role.ADMIN, Role.DOCTOR, Role.PHARMACIST)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST, Role.STAFF)
   listDispensations(@Query('patientId') patientId?: string, @Query('take') take?: string) {
     return this.pharmacy.listDispensations({ patientId, take: Number(take) || 10 });
   }

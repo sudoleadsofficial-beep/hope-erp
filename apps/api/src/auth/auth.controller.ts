@@ -1,8 +1,10 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsString, Matches, MinLength } from 'class-validator';
 import type { Response } from 'express';
 import { AuthService } from './auth.service';
+
+const PASSWORD_RE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 class LoginDto {
   @IsEmail()
@@ -11,6 +13,16 @@ class LoginDto {
   @IsString()
   @MinLength(8)
   password!: string;
+}
+
+class ChangePasswordDto {
+  @IsString()
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(8, { message: 'Password must be at least 8 characters' })
+  @Matches(PASSWORD_RE, { message: 'Password must include uppercase, lowercase, and a number' })
+  newPassword!: string;
 }
 
 type LoginRequest = {
@@ -59,5 +71,14 @@ export class AuthController {
   @UseGuards(AuthGuard('jwt'))
   me(@Req() req: { user: { id: string; name: string; role: string; email: string } }) {
     return req.user;
+  }
+
+  @Post('change-password')
+  @UseGuards(AuthGuard('jwt'))
+  changePassword(
+    @Body() body: ChangePasswordDto,
+    @Req() req: { user: { id: string } }
+  ) {
+    return this.auth.changePassword(req.user.id, body.currentPassword, body.newPassword);
   }
 }

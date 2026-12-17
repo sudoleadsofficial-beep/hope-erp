@@ -3,19 +3,48 @@
 @tailwind utilities;
 
 :root {
-  --background: 210 20% 98%;
-  --foreground: 215 25% 18%;
-  --muted: 210 18% 94%;
-  --muted-foreground: 215 12% 42%;
-  --accent: 207 42% 92%;
-  --accent-foreground: 209 48% 24%;
-  --primary: 208 36% 50%;
+  /* CLINICAL BLUE & SAGE GLOBAL DESIGN SYSTEM */
+  --color-primary-blue: #2457A7;
+  --color-primary-blue-hover: #1D4687;
+  --color-secondary-sage: #2A9D8F;
+  --color-secondary-sage-hover: #238276;
+  --color-bg-main: #F5F8F7;
+  --color-bg-card: #FFFFFF;
+  --color-surface-blue: #EAF2FB;
+  --color-accent-amber: #E5A84B;
+  --color-text-primary: #263548;
+  --color-text-secondary: #718096;
+  --color-border: #E2E8F0;
+  --color-hover: #F0F5FA;
+  --color-success: #25845B;
+  --color-success-bg: #EBF5F0;
+  --color-warning: #D99A32;
+  --color-warning-bg: #FEF7ED;
+  --color-danger: #D9534F;
+  --color-danger-bg: #FDF1F0;
+  --color-muted: #F1F5F9;
+
+  /* Chart Palette Tokens */
+  --chart-primary-blue: #2457A7;
+  --chart-sage: #2A9D8F;
+  --chart-amber: #E5A84B;
+  --chart-lightblue: #8EB5E8;
+  --chart-grey: #A0AEC0;
+
+  /* Tailwind HSL Mapping for standard shadcn/tailwind components */
+  --background: 160 14% 97%;       /* #F5F8F7 */
+  --foreground: 215 31% 22%;       /* #263548 */
+  --muted: 210 20% 96%;            /* #F1F5F9 */
+  --muted-foreground: 215 14% 52%; /* #718096 */
+  --accent: 213 71% 95%;           /* #EAF2FB */
+  --accent-foreground: 216 64% 40%;/* #2457A7 */
+  --primary: 216 64% 40%;          /* #2457A7 */
   --primary-foreground: 0 0% 100%;
-  --destructive: 0 62% 44%;
+  --destructive: 2 64% 58%;        /* #D9534F */
   --destructive-foreground: 0 0% 100%;
-  --border: 214 16% 78%;
-  --input: 214 16% 78%;
-  --ring: 208 36% 48%;
+  --border: 214 32% 91%;           /* #E2E8F0 */
+  --input: 214 32% 91%;            /* #E2E8F0 */
+  --ring: 216 64% 40%;             /* #2457A7 */
 }
 
 * {
@@ -24,8 +53,8 @@
 
 body {
   margin: 0;
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background: var(--color-bg-main);
+  color: var(--color-text-primary);
   font-family: Arial, Helvetica, sans-serif;
   letter-spacing: 0;
 }
@@ -38,8 +67,9 @@ textarea {
 }
 
 .clinical-panel {
-  border: 1px solid hsl(var(--border));
-  background: white;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  border-radius: 8px;
 }
 
 .data-grid {
@@ -50,25 +80,26 @@ textarea {
 }
 
 .data-grid th {
-  background: #f2f5f8;
-  border: 1px solid #c6ced8;
-  padding: 7px 8px;
+  background: #F8FAFC;
+  border: 1px solid var(--color-border);
+  padding: 8px 10px;
   text-align: left;
   font-weight: 700;
-  color: #263440;
+  color: var(--color-text-primary);
 }
 
 .data-grid td {
-  border: 1px solid #c6ced8;
-  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  padding: 8px 10px;
   vertical-align: middle;
 }
 
 .data-grid tbody tr:hover {
-  background: #edf4fb;
+  background: var(--color-hover);
 }
 
 .data-grid tbody tr[data-selected='true'] {
-  background: #2f7dca;
-  color: white;
+  background: var(--color-surface-blue);
+  color: var(--color-primary-blue);
+  font-weight: 600;
 }

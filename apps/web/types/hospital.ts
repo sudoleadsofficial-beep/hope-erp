@@ -1,16 +1,3 @@
-export type Role = 'ADMIN' | 'DOCTOR' | 'RECEPTIONIST' | 'PHARMACIST' | 'STAFF';
-
-export type HospitalUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: 'Admin' | 'Doctor' | 'Receptionist' | 'Pharmacist' | 'Staff';
-  phone: string;
-  department: string;
-  joinDate: string;
-  status: 'Active' | 'Inactive' | 'Suspended';
-};
-
 export type Patient = {
   id: string;
   name: string;
@@ -25,7 +12,7 @@ export type Patient = {
   emergencyContact?: string;
   emergencyPhone?: string;
   photoUrl?: string;
-  status?: 'Stable' | 'Critical' | 'Emergency' | 'Under Observation' | 'Discharged';
+  status?: string;
 };
 
 export type Doctor = {
@@ -96,6 +83,7 @@ export type Appointment = {
   date: string;
   time: string;
   status: 'Confirmed' | 'Pending' | 'Cancelled' | 'Completed';
+  department?: string;
   type?: string;
   notes?: string;
 };
@@ -130,4 +118,145 @@ export type Dispensation = {
     duration: string;
     medicine: { id: string; name: string; unit?: string | null };
   }>;
+};
+
+export type HospitalUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: 'Admin' | 'Doctor' | 'Pharmacist' | 'Receptionist' | 'Staff';
+  phone: string;
+  department: string;
+  joinDate: string;
+  status: 'Active' | 'Inactive' | 'Suspended';
+};
+
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED';
+
+export type UserInvitation = {
+  id: string;
+  name: string;
+  email: string;
+  role: HospitalUser['role'];
+  phone: string;
+  department: string;
+  status: InvitationStatus;
+  expiresAt: string;
+  acceptedAt?: string | null;
+  revokedAt?: string | null;
+  createdAt: string;
+  invitedBy?: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+};
+
+export type VerifyInvitationResult = {
+  valid: boolean;
+  status: InvitationStatus | 'INVALID';
+  message?: string;
+  invitation?: {
+    name: string;
+    email: string;
+    role: string;
+    department?: string | null;
+    expiresAt: string;
+  };
+};
+
+export type CommunicationTriggerType =
+  | 'APPOINTMENT_CONFIRMATION'
+  | 'APPOINTMENT_REMINDER_24H'
+  | 'APPOINTMENT_RESCHEDULED'
+  | 'APPOINTMENT_CANCELLED'
+  | 'MISSED_APPOINTMENT_FOLLOWUP'
+  | 'LAB_REPORT_READY'
+  | 'FOLLOWUP_REMINDER'
+  | 'PAYMENT_REMINDER'
+  | 'POST_DISCHARGE_CHECK'
+  | 'PREVENTIVE_HEALTH_RECALL';
+
+export type HospitalCommunication = {
+  id: string;
+  patientId: string;
+  patientName: string;
+  patientPhone: string;
+  appointmentId?: string;
+  channel: 'WHATSAPP' | 'SMS';
+  triggerType: CommunicationTriggerType;
+  language: 'EN' | 'UR';
+  messageContent: string;
+  messageText?: string;
+  status: 'SCHEDULED' | 'AWAITING_DELIVERY' | 'DELIVERED' | 'READ' | 'REPLIED' | 'FAILED';
+  scheduledAt: string;
+  sentAt?: string;
+  patientReply?: string;
+  replyReceivedAt?: string;
+  intent?: 'CONFIRM' | 'RESCHEDULE' | 'CANCEL' | 'QUESTION' | 'CLINICAL_QUERY' | 'CONFIRMATION' | 'CANCELLATION' | 'RESCHEDULE_REQUEST';
+  intentConfidence?: number;
+  patientResponse?: {
+    text: string;
+    intent: 'CONFIRM' | 'RESCHEDULE' | 'CANCEL' | 'QUESTION';
+    confidence: number;
+    receivedAt: string;
+    suggestedReply: string;
+    actionRequired: boolean;
+  };
+};
+
+export type InventoryIntelligenceItem = {
+  medicineId: string;
+  medicineName: string;
+  genericName?: string;
+  category: string;
+  currentStock: number;
+  reorderLevel: number;
+  avgDailyUsage: number;
+  monthlyUsage: number;
+  daysRemaining: number;
+  leadTimeDays: number;
+  suggestedReorderQty: number;
+  estimatedCostRupees: number;
+  status: 'OPTIMAL' | 'LOW_STOCK' | 'CRITICAL' | 'EXPIRING_SOON' | 'EXCESS';
+  expiryDate?: string;
+};
+
+export type DraftPurchaseOrder = {
+  id: string;
+  poNumber: string;
+  createdAt: string;
+  status: 'DRAFT' | 'APPROVED' | 'SUBMITTED';
+  items: Array<{
+    medicineId: string;
+    medicineName: string;
+    currentStock: number;
+    suggestedQty: number;
+    orderQty: number;
+    unitPriceRupees: number;
+    totalPriceRupees: number;
+  }>;
+  totalAmountRupees: number;
+  approvedBy?: string;
+};
+
+export type AiReportInsights = {
+  id: string;
+  reportTitle: string;
+  period: string;
+  generatedAt: string;
+  executiveSummary: string;
+  kpis: {
+    totalPatients: number;
+    totalAppointments: number;
+    bedOccupancyRate: number;
+    totalRevenueRupees: number;
+    unpaidRevenueRupees: number;
+    topDepartment: string;
+    medicineDispensedCount: number;
+  };
+  departmentVolume: Array<{ department: string; patientCount: number; percentage: number }>;
+  observations: string[];
+  areasRequiringAttention: string[];
+  recommendedActions: string[];
 };

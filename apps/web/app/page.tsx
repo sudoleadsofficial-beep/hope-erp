@@ -10,6 +10,8 @@ import { BillingWorkspace } from '@/components/billing/billing-workspace';
 import { ReportsWorkspace } from '@/components/reports/reports-workspace';
 import { UsersWorkspace } from '@/components/users/users-workspace';
 import { AnalyticsWorkspace } from '@/components/analytics/analytics-workspace';
+import { AiCenterWorkspace } from '@/components/ai/ai-center-workspace';
+import { AiAssistantWidget } from '@/components/ai/ai-assistant-widget';
 import { DashboardWorkspace, initials } from '@/components/dashboard/dashboard-workspace';
 import { WardsWorkspace } from '@/components/wards/wards-workspace';
 import {
@@ -21,12 +23,15 @@ import {
   LineChart,
   LogOut,
   Pill,
+  RotateCcw,
   Search,
   Shield,
+  Sparkles,
   Stethoscope,
   Users
 } from 'lucide-react';
-import { hospitalApi } from '@/lib/api';
+import { IS_DEMO_MODE, hospitalApi } from '@/lib/api';
+import { demoStore } from '@/lib/demo-store';
 
 type Section =
   | 'dashboard'
@@ -38,20 +43,22 @@ type Section =
   | 'billing'
   | 'reports'
   | 'users'
-  | 'analytics';
+  | 'analytics'
+  | 'ai-center';
 type UserRole = 'ADMIN' | 'DOCTOR' | 'RECEPTIONIST' | 'PHARMACIST' | 'STAFF';
 
 const ALL_NAV_ITEMS = [
-  { label: 'Dashboard',    icon: LayoutDashboard, id: 'dashboard'    as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
-  { label: 'Patients',     icon: Users,           id: 'patients'     as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PHARMACIST'] },
-  { label: 'Appointments', icon: CalendarDays,    id: 'appointments' as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
-  { label: 'Wards & beds', icon: BedDouble,       id: 'wards'        as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
-  { label: 'Doctors',      icon: Stethoscope,     id: 'doctors'      as Section, roles: ['ADMIN'] },
-  { label: 'Pharmacy',     icon: Pill,            id: 'pharmacy'     as Section, roles: ['ADMIN', 'PHARMACIST'] },
-  { label: 'Billing',      icon: FileText,        id: 'billing'      as Section, roles: ['ADMIN', 'RECEPTIONIST', 'PHARMACIST'] },
-  { label: 'Reports',      icon: LineChart,       id: 'reports'      as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
-  { label: 'Analytics',    icon: BarChart2,       id: 'analytics'    as Section, roles: ['ADMIN'] },
-  { label: 'Users',        icon: Shield,          id: 'users'        as Section, roles: ['ADMIN'] },
+  { label: 'Dashboard',       icon: LayoutDashboard, id: 'dashboard'    as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
+  { label: 'Patients',        icon: Users,           id: 'patients'     as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PHARMACIST'] },
+  { label: 'Appointments',    icon: CalendarDays,    id: 'appointments' as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
+  { label: 'Wards & beds',    icon: BedDouble,       id: 'wards'        as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
+  { label: 'Doctors',         icon: Stethoscope,     id: 'doctors'      as Section, roles: ['ADMIN'] },
+  { label: 'Pharmacy',        icon: Pill,            id: 'pharmacy'     as Section, roles: ['ADMIN', 'PHARMACIST'] },
+  { label: 'Billing',         icon: FileText,        id: 'billing'      as Section, roles: ['ADMIN', 'RECEPTIONIST', 'PHARMACIST'] },
+  { label: 'AI & Automation', icon: Sparkles,        id: 'ai-center'    as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'PHARMACIST', 'STAFF'] },
+  { label: 'Reports',         icon: LineChart,       id: 'reports'      as Section, roles: ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'] },
+  { label: 'Analytics',       icon: BarChart2,       id: 'analytics'    as Section, roles: ['ADMIN'] },
+  { label: 'Users',           icon: Shield,          id: 'users'        as Section, roles: ['ADMIN'] },
 ];
 
 const CAN_CREATE_APPOINTMENTS: UserRole[] = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'STAFF'];
@@ -71,8 +78,8 @@ function greeting(date = new Date()) {
 export default function Home() {
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<Section>('dashboard');
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const [userName, setUserName] = useState('Administrator');
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(IS_DEMO_MODE ? true : null);
+  const [userName, setUserName] = useState('Dr. Zeeshan Malik');
   const [userRole, setUserRole] = useState<UserRole>('ADMIN');
   const [search, setSearch] = useState('');
   const [patientSearch, setPatientSearch] = useState('');
@@ -82,8 +89,10 @@ export default function Home() {
   const [slowStart, setSlowStart] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setSlowStart(true), 3000);
-    return () => clearTimeout(timer);
+    if (!IS_DEMO_MODE) {
+      const timer = setTimeout(() => setSlowStart(true), 3000);
+      return () => clearTimeout(timer);
+    }
   }, []);
 
   useEffect(() => {
@@ -105,8 +114,12 @@ export default function Home() {
         }
       })
       .catch(() => {
-        setIsAuthenticated(false);
-        router.push('/login');
+        if (!IS_DEMO_MODE) {
+          setIsAuthenticated(false);
+          router.push('/login');
+        } else {
+          setIsAuthenticated(true);
+        }
       });
   }, [router]);
 
@@ -118,6 +131,13 @@ export default function Home() {
       localStorage.removeItem('userRole');
     }
     router.push('/login');
+  };
+
+  const handleResetDemo = () => {
+    if (confirm('Reset all demo data back to clean Pakistani hospital defaults?')) {
+      demoStore.resetToDefaults();
+      window.location.reload();
+    }
   };
 
   const go = (section: Section, options: { patientSearch?: string; newAppointment?: boolean } = {}) => {
@@ -136,11 +156,10 @@ export default function Home() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f5f7fa] p-6">
         <div role="status" aria-live="polite" className="max-w-sm text-center text-gray-600">
-          <div className="text-lg">Loading...</div>
+          <div className="text-lg font-semibold">Loading Hospital Portal...</div>
           {slowStart && (
             <p className="mt-3 text-sm text-gray-500">
-              Waking up the demo server. It sleeps when nobody has used it for a while and can take up to a
-              minute to start.
+              Connecting to system services...
             </p>
           )}
         </div>
@@ -167,6 +186,7 @@ export default function Home() {
       case 'reports':      return <ReportsWorkspace />;
       case 'analytics':    return <AnalyticsWorkspace />;
       case 'users':        return <UsersWorkspace />;
+      case 'ai-center':    return <AiCenterWorkspace />;
       default:             return <PatientsWorkspace />;
     }
   };
@@ -177,13 +197,15 @@ export default function Home() {
   const title = activeSection === 'dashboard' ? `${greeting()}, ${userName}` : activeLabel;
   const subtitle =
     activeSection === 'dashboard'
-      ? `${today} · Outpatient & ward overview`
-      : `${today} · ZM Hospital Management System`;
+      ? `${today} · Outpatient, Inpatient & Ward Operations`
+      : `${today} · HOPE Hospital & Medical Centre, Karachi`;
 
   return (
     <div className="zm">
       <aside className="zm-side">
-        <div className="zm-brand"><i>+</i>ZM HMS</div>
+        <div className="zm-brand">
+          <i>+</i>HOPE ERP
+        </div>
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -198,18 +220,36 @@ export default function Home() {
           </button>
         ))}
         <div className="zm-side-ft">
+          {IS_DEMO_MODE && (
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              className="zm-nav text-xs text-[#2A9D8F] hover:text-[#238276] hover:bg-[#E6F5F3]"
+              title="Reset demo changes back to default Karachi hospital data"
+            >
+              <RotateCcw strokeWidth={2} className="h-4 w-4" />
+              Reset Demo Data
+            </button>
+          )}
           <button type="button" onClick={handleLogout} className="zm-nav">
             <LogOut strokeWidth={2} />
             Logout
           </button>
-          <small>{navItems.length} modules · v1.0</small>
+          <small>{navItems.length} modules · Karachi Demo Mode</small>
         </div>
       </aside>
 
       <main className="zm-main">
         <div className="zm-top">
           <div>
-            <h1>{title}</h1>
+            <div className="flex items-center gap-2">
+              <h1>{title}</h1>
+              {IS_DEMO_MODE && (
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase bg-[#E6F5F3] text-[#2A9D8F] border border-[#2A9D8F]/30">
+                  Demo Mode
+                </span>
+              )}
+            </div>
             <p>{subtitle}</p>
           </div>
           {canSearchPatients ? (
@@ -239,6 +279,9 @@ export default function Home() {
           <div key={viewKey} className="zm-section">{renderSection()}</div>
         )}
       </main>
+
+      {/* Persistent Floating AI Clinical & Operational Assistant */}
+      <AiAssistantWidget onNavigateTab={(tab) => go(tab as Section)} />
     </div>
   );
 }

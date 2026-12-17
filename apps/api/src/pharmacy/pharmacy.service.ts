@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { generateNextSequentialId, ID_LOCK_KEYS } from '../common/id-generator';
 import { PrismaService } from '../common/prisma.service';
 import { DispenseMedicineDto, UpsertMedicineDto } from './dto';
 
@@ -20,9 +21,9 @@ export class PharmacyService {
     const where: Prisma.MedicineWhereInput = {};
     if (filters.search) {
       where.OR = [
-        { id: { contains: filters.search } },
-        { name: { contains: filters.search } },
-        { manufacturer: { contains: filters.search } }
+        { id: { contains: filters.search, mode: 'insensitive' } },
+        { name: { contains: filters.search, mode: 'insensitive' } },
+        { manufacturer: { contains: filters.search, mode: 'insensitive' } }
       ];
     }
     if (filters.category && filters.category !== 'all') where.category = filters.category;
@@ -30,20 +31,31 @@ export class PharmacyService {
   }
 
   createMedicine(dto: UpsertMedicineDto) {
-    return this.prisma.medicine.create({
-      data: {
-        id: dto.id ?? `M${Date.now()}`,
-        name: dto.name,
-        manufacturer: dto.manufacturer,
-        category: dto.category,
-        priceCents: dto.priceCents,
-        quantity: dto.quantity,
-        reorderLevel: dto.reorderLevel,
-        description: dto.description,
-        expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : null,
-        batchNumber: dto.batchNumber,
-        unit: dto.unit
-      }
+    return this.prisma.$transaction(async (tx) => {
+      const id = dto.id?.trim()
+        ? dto.id.trim()
+        : await generateNextSequentialId(tx, {
+            table: 'Medicine',
+            prefix: 'M',
+            padLength: 3,
+            lockKey: ID_LOCK_KEYS.MEDICINE
+          });
+
+      return tx.medicine.create({
+        data: {
+          id,
+          name: dto.name,
+          manufacturer: dto.manufacturer,
+          category: dto.category,
+          priceCents: dto.priceCents,
+          quantity: dto.quantity,
+          reorderLevel: dto.reorderLevel,
+          description: dto.description,
+          expiryDate: dto.expiryDate ? new Date(dto.expiryDate) : null,
+          batchNumber: dto.batchNumber,
+          unit: dto.unit
+        }
+      });
     });
   }
 
@@ -97,7 +109,13 @@ export class PharmacyService {
           ? await tx.invoice.findUnique({ where: { id: dto.invoiceId } })
           : await tx.invoice.create({
               data: {
-                invoiceNo: `INV-${Date.now()}`,
+                invoiceNo: await generateNextSequentialId(tx, {
+                  table: 'Invoice',
+                  column: 'invoiceNo',
+                  prefix: 'INV-',
+                  padLength: 3,
+                  lockKey: ID_LOCK_KEYS.INVOICE
+                }),
                 patientId: dto.patientId,
                 status: 'UNPAID'
               }

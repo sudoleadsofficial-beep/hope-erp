@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { patients as initialPatients } from '@/lib/mock-data';
 import { generatePatientReportPDF } from '@/lib/pdf-utils';
-import { hospitalApi } from '@/lib/api';
+import { IS_DEMO_MODE, hospitalApi } from '@/lib/api';
+import { PatientCommunicationService } from '@/lib/patient-communication-service';
 import type { Patient } from '@/types/hospital';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,12 +63,20 @@ function PatientForm({
         />
       </div>
       <div>
-        <Label htmlFor="patient-age">Age</Label>
+        <Label htmlFor="patient-age">Age *</Label>
         <Input
           id="patient-age"
           type="number"
-          value={formData.age || 30}
-          onChange={(e) => setFormData({ ...formData, age: parseInt(e.target.value) })}
+          min={0}
+          max={150}
+          value={formData.age === undefined || Number.isNaN(formData.age) ? '' : formData.age}
+          onChange={(e) =>
+            setFormData({
+              ...formData,
+              age: e.target.value === '' ? undefined : parseInt(e.target.value, 10),
+            })
+          }
+          placeholder="Enter age"
         />
       </div>
       <div>
@@ -125,9 +134,14 @@ function PatientForm({
         <Label htmlFor="patient-allergies">Allergies</Label>
         <Input
           id="patient-allergies"
-          value={formData.allergies || 'N/A'}
+          value={formData.allergies ?? ''}
+          onFocus={() => {
+            if (formData.allergies?.trim().toUpperCase() === 'N/A') {
+              setFormData({ ...formData, allergies: '' });
+            }
+          }}
           onChange={(e) => setFormData({ ...formData, allergies: e.target.value })}
-          placeholder="e.g., Penicillin, Aspirin"
+          placeholder="e.g., Penicillin, Aspirin (leave blank if none)"
         />
       </div>
       <div className="col-span-2">
@@ -168,7 +182,7 @@ function PatientForm({
 }
 
 export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: string } = {}) {
-  const [patients, setPatients] = useState<Patient[]>(initialPatients);
+  const [patients, setPatients] = useState<Patient[]>(IS_DEMO_MODE ? initialPatients : []);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
@@ -179,13 +193,21 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<Patient>>({});
   const [formError, setFormError] = useState('');
+  const [commSentNotice, setCommSentNotice] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string>('ADMIN');
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setUserRole(localStorage.getItem('userRole') || 'ADMIN');
+    }
     hospitalApi.patients()
       .then((data) => { setPatients(data); setError(''); })
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load patients from database'))
       .finally(() => setIsLoading(false));
   }, []);
+
+  const canCreateOrEditPatient = ['ADMIN', 'DOCTOR', 'RECEPTIONIST'].includes(userRole);
+  const canDeletePatient = userRole === 'ADMIN';
 
   const filteredPatients = patients.filter((p) => {
     const term = searchTerm.toLowerCase();
@@ -201,9 +223,9 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
 
   const handleAddPatient = () => {
     setFormData({
-      id: 'P' + Math.random().toString(36).substr(2, 9).toUpperCase(),
-      name: '', age: 30, gender: 'Male', contact: '', email: '',
-      address: '', disease: '', bloodGroup: 'O+', allergies: 'N/A',
+      id: '',
+      name: '', age: undefined, gender: 'Male', contact: '', email: '',
+      address: '', disease: '', bloodGroup: 'O+', allergies: '',
       emergencyContact: '', emergencyPhone: '', status: 'Stable'
     });
     setFormError('');
@@ -212,40 +234,62 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
 
   const handleEditPatient = (patient: Patient) => {
     setEditingPatient(patient);
-    setFormData(patient);
+    setFormData({
+      ...patient,
+      allergies: patient.allergies?.trim().toUpperCase() === 'N/A' ? '' : (patient.allergies ?? ''),
+    });
     setFormError('');
     setIsEditModalOpen(true);
   };
 
+  const validatePatientForm = () => {
+    const missing: string[] = [];
+    if (!formData.name?.trim()) missing.push('Name is required');
+    if (formData.age === undefined || Number.isNaN(formData.age)) missing.push('Age is required');
+    if (!formData.contact?.trim()) missing.push('Contact phone number is required');
+    if (missing.length > 0) {
+      setFormError(missing.join('\n'));
+      return false;
+    }
+    return true;
+  };
+
   const handleSaveNewPatient = async () => {
-    if (formData.name && formData.contact) {
-      try {
-        const saved = await hospitalApi.createPatient(formData as Patient);
-        setPatients([...patients, saved]);
-        setIsAddModalOpen(false);
-        setFormData({});
-        setFormError('');
-        setError('');
-      } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Failed to save patient');
-      }
+    if (!validatePatientForm()) return;
+    try {
+      const payload: Patient = {
+        ...(formData as Patient),
+        allergies: formData.allergies?.trim() || 'N/A',
+      };
+      const saved = await hospitalApi.createPatient(payload);
+      setPatients([...patients, saved]);
+      setIsAddModalOpen(false);
+      setFormData({});
+      setFormError('');
+      setError('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save patient');
     }
   };
 
   const handleSaveEditPatient = async () => {
-    if (editingPatient && formData.name && formData.contact) {
-      try {
-        const saved = await hospitalApi.updatePatient(editingPatient.id, { ...formData, id: editingPatient.id } as Patient);
-        setPatients(patients.map(p => p.id === editingPatient.id ? saved : p));
-        setIsEditModalOpen(false);
-        setEditingPatient(null);
-        setSelectedPatient(null);
-        setFormData({});
-        setFormError('');
-        setError('');
-      } catch (err) {
-        setFormError(err instanceof Error ? err.message : 'Failed to update patient');
-      }
+    if (!editingPatient || !validatePatientForm()) return;
+    try {
+      const payload: Patient = {
+        ...(formData as Patient),
+        id: editingPatient.id,
+        allergies: formData.allergies?.trim() || 'N/A',
+      };
+      const saved = await hospitalApi.updatePatient(editingPatient.id, payload);
+      setPatients(patients.map(p => p.id === editingPatient.id ? saved : p));
+      setIsEditModalOpen(false);
+      setEditingPatient(null);
+      setSelectedPatient(null);
+      setFormData({});
+      setFormError('');
+      setError('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to update patient');
     }
   };
 
@@ -299,7 +343,9 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
             <option value="Female">Female</option>
             <option value="Other">Other</option>
           </select>
-          <Button onClick={handleAddPatient}>Add Patient</Button>
+          {canCreateOrEditPatient && (
+            <Button onClick={handleAddPatient}>Add Patient</Button>
+          )}
           <Button variant="outline" onClick={() => { setSearchTerm(''); setGenderFilter('All'); }}>Clear</Button>
         </div>
 
@@ -341,7 +387,7 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
                   <td className="border border-gray-300 px-4 py-2">{patient.contact}</td>
                   <td className="border border-gray-300 px-4 py-2">
                     {patient.bloodGroup
-                      ? <span className="rounded bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">{patient.bloodGroup}</span>
+                      ? <span className="rounded bg-[#FDF1F0] px-2 py-0.5 text-xs font-semibold text-[#D9534F]">{patient.bloodGroup}</span>
                       : 'N/A'}
                   </td>
                   <td className="border border-gray-300 px-4 py-2">{patient.disease || 'N/A'}</td>
@@ -349,11 +395,11 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
                     {(() => {
                       const s = patient.status || 'Stable';
                       const styles: Record<string, string> = {
-                        'Stable':           'bg-green-100 text-green-800',
-                        'Under Observation':'bg-yellow-100 text-yellow-800',
-                        'Critical':         'bg-red-100 text-red-800',
-                        'Emergency':        'bg-red-600 text-white',
-                        'Discharged':       'bg-gray-100 text-gray-600',
+                        'Stable':           'bg-[#EBF5F0] text-[#25845B]',
+                        'Under Observation':'bg-[#FEF7ED] text-[#D99A32]',
+                        'Critical':         'bg-[#FDF1F0] text-[#D9534F]',
+                        'Emergency':        'bg-[#D9534F] text-white',
+                        'Discharged':       'bg-[#F1F5F9] text-[#718096]',
                       };
                       return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${styles[s] ?? 'bg-gray-100 text-gray-600'}`}>{s}</span>;
                     })()}
@@ -392,7 +438,7 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
                 <div><p className="font-semibold text-gray-700">Email:</p><p>{selectedPatient.email || 'N/A'}</p></div>
                 <div><p className="font-semibold text-gray-700">Blood Group:</p>
                   <p>{selectedPatient.bloodGroup
-                    ? <span className="rounded bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">{selectedPatient.bloodGroup}</span>
+                    ? <span className="rounded bg-[#FDF1F0] px-2 py-0.5 text-xs font-semibold text-[#D9534F]">{selectedPatient.bloodGroup}</span>
                     : 'N/A'}
                   </p>
                 </div>
@@ -406,20 +452,40 @@ export function PatientsWorkspace({ initialSearch = '' }: { initialSearch?: stri
                   {(() => {
                     const s = selectedPatient.status || 'Stable';
                     const styles: Record<string, string> = {
-                      'Stable':           'bg-green-100 text-green-800',
-                      'Under Observation':'bg-yellow-100 text-yellow-800',
-                      'Critical':         'bg-red-100 text-red-800',
-                      'Emergency':        'bg-red-600 text-white',
-                      'Discharged':       'bg-gray-100 text-gray-600',
+                      'Stable':           'bg-[#EBF5F0] text-[#25845B]',
+                      'Under Observation':'bg-[#FEF7ED] text-[#D99A32]',
+                      'Critical':         'bg-[#FDF1F0] text-[#D9534F]',
+                      'Emergency':        'bg-[#D9534F] text-white',
+                      'Discharged':       'bg-[#F1F5F9] text-[#718096]',
                     };
                     return <span className={`rounded px-2 py-0.5 text-xs font-semibold ${styles[s] ?? 'bg-gray-100 text-gray-600'}`}>{s}</span>;
                   })()}
                 </div>
               </div>
-              <div className="flex gap-3 justify-end pt-4 border-t">
+              {commSentNotice && (
+                <div className="p-2.5 rounded-lg bg-emerald-50 text-emerald-800 text-xs border border-emerald-200 font-medium">
+                  ✓ {commSentNotice}
+                </div>
+              )}
+              <div className="flex gap-2 justify-end pt-4 border-t flex-wrap">
+                <Button
+                  variant="outline"
+                  className="text-[#2457A7] border-[#2457A7]/30 hover:bg-[#EAF2FB] text-xs"
+                  onClick={() => {
+                    PatientCommunicationService.triggerCommunication(selectedPatient.id, 'PREVENTIVE_HEALTH_RECALL');
+                    setCommSentNotice(`Automated recall sent to ${selectedPatient.name} (${selectedPatient.contact}) via WhatsApp!`);
+                    setTimeout(() => setCommSentNotice(null), 3500);
+                  }}
+                >
+                  Send WhatsApp Recall
+                </Button>
                 <Button variant="outline" onClick={() => setSelectedPatient(null)}>Close</Button>
-                <Button variant="outline" onClick={() => handleEditPatient(selectedPatient)}>Edit</Button>
-                <Button variant="outline" className="text-red-600 hover:text-red-700" onClick={() => handleDeletePatient(selectedPatient.id)}>Delete</Button>
+                {canCreateOrEditPatient && (
+                  <Button variant="outline" onClick={() => handleEditPatient(selectedPatient)}>Edit</Button>
+                )}
+                {canDeletePatient && (
+                  <Button variant="outline" className="text-[#D9534F] hover:text-[#C9302C]" onClick={() => handleDeletePatient(selectedPatient.id)}>Delete</Button>
+                )}
                 <Button onClick={() => generatePatientReportPDF(selectedPatient)}>Print Report</Button>
               </div>
             </div>

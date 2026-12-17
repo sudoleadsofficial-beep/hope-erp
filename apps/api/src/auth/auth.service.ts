@@ -1,6 +1,6 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { compare } from 'bcryptjs';
+import { compare, hash } from 'bcryptjs';
 import { PrismaService } from '../common/prisma.service';
 import { JWT_SECRET } from './jwt-secret';
 
@@ -57,6 +57,23 @@ export class AuthService {
       accessToken: token,
       user: { id: user.id, name: user.name, email: user.email, role: user.role }
     };
+  }
+
+  async changePassword(userId: string, currentPass: string, newPass: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.status !== 'Active') {
+      throw new UnauthorizedException('User account not found or inactive');
+    }
+    const isMatch = await compare(currentPass, user.passwordHash);
+    if (!isMatch) {
+      throw new BadRequestException('Current password does not match');
+    }
+    const newHash = await hash(newPass, 12);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: newHash }
+    });
+    return { success: true, message: 'Password changed successfully' };
   }
 
   private assertLoginAllowed(key: string) {

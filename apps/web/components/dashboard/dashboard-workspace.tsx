@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Sparkles } from 'lucide-react';
 import { hospitalApi } from '@/lib/api';
 import type { Appointment, Dispensation, Doctor, Invoice, Patient, Vital, Ward } from '@/types/hospital';
 
@@ -17,13 +18,13 @@ type Props = {
   onOpenWards: () => void;
 };
 
-const AVATAR_COLORS = ['#3b82c4', '#8b5cf6', '#0e9f8e', '#ef6a55', '#d97706', '#0284c7'];
+const AVATAR_COLORS = ['#2457A7', '#2A9D8F', '#8EB5E8', '#E5A84B', '#718096', '#25845B'];
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 const STATUS_STYLE: Record<Appointment['status'], { label: string; className?: string; style?: CSSProperties }> = {
   Completed: { label: 'Completed', className: 'up' },
-  Confirmed: { label: 'Confirmed', style: { background: '#eef2f6', color: '#6b7a8f' } },
-  Pending: { label: 'Pending', style: { background: '#fff4e0', color: '#b7791f' } },
+  Confirmed: { label: 'Confirmed', style: { background: '#EAF2FB', color: '#2457A7' } },
+  Pending: { label: 'Pending', style: { background: '#FEF7ED', color: '#D99A32' } },
   Cancelled: { label: 'Cancelled', className: 'dn' }
 };
 
@@ -41,9 +42,9 @@ function avatarColor(seed: string) {
 }
 
 export function wardColor(percent: number) {
-  if (percent >= 90) return '#ef6a55';
-  if (percent >= 80) return '#f2a93b';
-  return '#0e9f8e';
+  if (percent >= 90) return '#D9534F';
+  if (percent >= 80) return '#E5A84B';
+  return '#2A9D8F';
 }
 
 function isoDay(date: Date) {
@@ -218,6 +219,32 @@ export function DashboardWorkspace({ onOpenAppointments, onOpenWards }: Props) {
 
   return (
     <>
+      {/* AI Operational Summary Card */}
+      <div className="mb-4 bg-white border border-[#2457A7]/20 rounded-xl p-3.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 bg-gradient-to-r from-white via-white to-[#EAF2FB]/40">
+        <div className="flex items-center space-x-3">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#2457A7] to-[#2A9D8F] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <Sparkles className="w-4 h-4 text-amber-300" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-[#2457A7] uppercase tracking-wide">
+                HOPE Intelligent Operations Monitor
+              </span>
+              <span className="text-[10px] font-semibold bg-[#2A9D8F]/15 text-[#2A9D8F] px-2 py-0.2 rounded">
+                SIMULATED AI
+              </span>
+            </div>
+            <p className="text-xs text-[#263548] mt-0.5">
+              8 automated patient communication triggers active · Predictive pharmacy replenishments computed · Clinical Assistant ready.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-2 shrink-0">
+          <span className="text-xs text-slate-500 hidden lg:inline">Ask clinical & operational questions anytime via Assistant (bottom-right)</span>
+        </div>
+      </div>
+
       <div className="zm-kpis">
         <div className="zm-k">
           <small>Patients</small>
@@ -309,9 +336,9 @@ export function DashboardWorkspace({ onOpenAppointments, onOpenWards }: Props) {
             </div>
           </div>
           <div className="zm-leg">
-            <span><i style={{ background: '#0e9f8e' }} />Normal</span>
-            <span><i style={{ background: '#f2a93b' }} />High</span>
-            <span><i style={{ background: '#ef6a55' }} />Critical</span>
+            <span><i style={{ background: '#2A9D8F' }} />Normal</span>
+            <span><i style={{ background: '#E5A84B' }} />High</span>
+            <span><i style={{ background: '#D9534F' }} />Critical</span>
           </div>
         </div>
 
@@ -347,7 +374,7 @@ export function DashboardWorkspace({ onOpenAppointments, onOpenWards }: Props) {
                 </small>
                 <svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">
                   {hrSeries.length > 1 && (
-                    <path d={heartRatePath(hrSeries)} fill="none" stroke="#2ee6c6" strokeWidth="1.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                    <path d={heartRatePath(hrSeries)} fill="none" stroke="#2A9D8F" strokeWidth="1.8" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                   )}
                 </svg>
               </div>

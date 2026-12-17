@@ -8,16 +8,16 @@ import {
   medicines as initialMedicines,
   patients as initialPatients
 } from '@/lib/mock-data';
-import { hospitalApi } from '@/lib/api';
+import { IS_DEMO_MODE, hospitalApi } from '@/lib/api';
 import { formatRupees } from '@/lib/utils';
 import type { Appointment, Doctor, Invoice, Medicine, Patient } from '@/types/hospital';
 
 export function AnalyticsWorkspace() {
-  const [patients, setPatients] = useState<Patient[]>(initialPatients);
-  const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
-  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
-  const [invoices, setInvoices] = useState<Invoice[]>(initialInvoices);
-  const [medicines, setMedicines] = useState<Medicine[]>(initialMedicines);
+  const [patients, setPatients] = useState<Patient[]>(IS_DEMO_MODE ? initialPatients : []);
+  const [doctors, setDoctors] = useState<Doctor[]>(IS_DEMO_MODE ? initialDoctors : []);
+  const [appointments, setAppointments] = useState<Appointment[]>(IS_DEMO_MODE ? initialAppointments : []);
+  const [invoices, setInvoices] = useState<Invoice[]>(IS_DEMO_MODE ? initialInvoices : []);
+  const [medicines, setMedicines] = useState<Medicine[]>(IS_DEMO_MODE ? initialMedicines : []);
 
   useEffect(() => {
     let mounted = true;
@@ -177,7 +177,7 @@ export function AnalyticsWorkspace() {
           <div className="space-y-3">
             {departmentStats.length === 0 && <p className="text-sm text-gray-400">No doctors on record.</p>}
             {departmentStats.map((dept) => (
-              <div key={dept.department} className="border-l-4 border-[#5b8ab8] pl-4">
+              <div key={dept.department} className="border-l-4 border-[#2457A7] pl-4">
                 <p className="font-semibold text-gray-800 capitalize">{dept.department}</p>
                 <p className="text-sm text-gray-600">{dept.count} doctor{dept.count !== 1 ? 's' : ''}</p>
                 <p className="text-xs text-gray-500 mt-1">{dept.doctors.join(', ')}</p>
@@ -222,7 +222,7 @@ export function AnalyticsWorkspace() {
           {topDoctors.length === 0 && <p className="text-sm text-gray-400">No data yet.</p>}
           {topDoctors.map((doctor, index) => (
             <div key={doctor.name} className="flex items-center gap-4 pb-3 border-b border-gray-200 last:border-0">
-              <div className="bg-[#5b8ab8] text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shrink-0">
+              <div className="bg-[#2457A7] text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shrink-0">
                 #{index + 1}
               </div>
               <div className="flex-1">
@@ -231,7 +231,7 @@ export function AnalyticsWorkspace() {
               </div>
               <div className="w-32 bg-gray-200 rounded-full h-2">
                 <div
-                  className="bg-[#5b8ab8] h-2 rounded-full"
+                  className="bg-[#2457A7] h-2 rounded-full"
                   style={{ width: `${topDoctors[0] ? (doctor.appointments / topDoctors[0].appointments) * 100 : 0}%` }}
                 />
               </div>
@@ -305,11 +305,11 @@ function RevenueTrendChart({ data }: { data: { label: string; revenue: number }[
           </g>
         );
       })}
-      <path d={areaPath} fill="#5b8ab8" fillOpacity="0.10" />
-      <path d={linePath} fill="none" stroke="#5b8ab8" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={areaPath} fill="#2457A7" fillOpacity="0.10" />
+      <path d={linePath} fill="none" stroke="#2457A7" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {pts.map((p, i) => (
         <g key={i}>
-          <circle cx={p.x} cy={p.y} r="4" fill="#5b8ab8" stroke="white" strokeWidth="2" />
+          <circle cx={p.x} cy={p.y} r="4" fill="#2457A7" stroke="white" strokeWidth="2" />
           <text x={p.x} y={pad.top + chartH + 22} textAnchor="middle" fontSize="10" fill="#6b7280">{p.label}</text>
           {p.revenue > 0 && (
             <text x={p.x} y={p.y - 10} textAnchor="middle" fontSize="9" fill="#374151" fontWeight="600">

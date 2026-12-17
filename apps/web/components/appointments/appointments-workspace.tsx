@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { appointments as initialAppointments, doctors as initialDoctors, patients as initialPatients } from '@/lib/mock-data';
-import { hospitalApi } from '@/lib/api';
+import { IS_DEMO_MODE, hospitalApi } from '@/lib/api';
+import { PatientCommunicationService } from '@/lib/patient-communication-service';
 import type { Appointment, Doctor, Patient } from '@/types/hospital';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,10 +16,10 @@ const APPOINTMENT_STATUSES = ['All', 'Pending', 'Confirmed', 'Completed', 'Cance
 
 function statusBadge(status: string) {
   const map: Record<string, string> = {
-    Confirmed: 'bg-green-50 text-green-700',
-    Pending:   'bg-yellow-50 text-yellow-700',
-    Completed: 'bg-blue-50 text-blue-700',
-    Cancelled: 'bg-red-50 text-red-700'
+    Confirmed: 'bg-[#EAF2FB] text-[#2457A7]',
+    Pending:   'bg-[#FEF7ED] text-[#D99A32]',
+    Completed: 'bg-[#EBF5F0] text-[#25845B]',
+    Cancelled: 'bg-[#FDF1F0] text-[#D9534F]'
   };
   return `rounded px-2 py-0.5 text-xs font-semibold ${map[status] ?? 'bg-gray-50 text-gray-700'}`;
 }
@@ -33,9 +34,9 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 export function AppointmentsWorkspace({ openNew = false }: { openNew?: boolean } = {}) {
-  const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
-  const [patients, setPatients] = useState<Patient[]>(initialPatients);
-  const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
+  const [appointments, setAppointments] = useState<Appointment[]>(IS_DEMO_MODE ? initialAppointments : []);
+  const [patients, setPatients] = useState<Patient[]>(IS_DEMO_MODE ? initialPatients : []);
+  const [doctors, setDoctors] = useState<Doctor[]>(IS_DEMO_MODE ? initialDoctors : []);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
@@ -132,7 +133,7 @@ export function AppointmentsWorkspace({ openNew = false }: { openNew?: boolean }
     const patient = patients[0];
     const doctor = doctors.find(d => d.availability === 'yes') ?? doctors[0];
     setFormData({
-      id: `APT${Date.now()}`,
+      id: '',
       patientId: patient?.id ?? '',
       patientName: patient?.name ?? '',
       doctorId: doctor?.id ?? '',
@@ -152,7 +153,7 @@ export function AppointmentsWorkspace({ openNew = false }: { openNew?: boolean }
     const patient = patients.find(p => p.id === formData.patientId);
     const doctor = doctors.find(d => d.id === formData.doctorId);
     const appointment: Appointment = {
-      id: formData.id ?? `APT${Date.now()}`,
+      id: formData.id?.trim() || '',
       patientId: formData.patientId,
       patientName: patient?.name ?? formData.patientName ?? '',
       doctorId: formData.doctorId,
@@ -220,6 +221,11 @@ export function AppointmentsWorkspace({ openNew = false }: { openNew?: boolean }
   };
 
   const handleSendReminder = (apt: Appointment) => {
+    PatientCommunicationService.triggerCommunication(apt.patientId, 'APPOINTMENT_REMINDER_24H', {
+      doctorName: apt.doctorName,
+      appointmentDate: apt.date,
+      appointmentTime: apt.time
+    });
     setReminderSent(apt.id);
     setTimeout(() => setReminderSent(null), 3000);
   };
@@ -258,13 +264,13 @@ export function AppointmentsWorkspace({ openNew = false }: { openNew?: boolean }
           <div className="flex border border-gray-300 rounded overflow-hidden ml-auto">
             <button
               onClick={() => setViewMode('table')}
-              className={`px-3 py-2 flex items-center gap-1.5 text-sm font-medium ${viewMode === 'table' ? 'bg-[#5b8ab8] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+              className={`px-3 py-2 flex items-center gap-1.5 text-sm font-medium transition-colors ${viewMode === 'table' ? 'bg-[#2457A7] text-white' : 'bg-white text-[#718096] hover:bg-[#F0F5FA]'}`}
             >
               <List className="h-4 w-4" /> List
             </button>
             <button
               onClick={() => setViewMode('calendar')}
-              className={`px-3 py-2 flex items-center gap-1.5 text-sm font-medium ${viewMode === 'calendar' ? 'bg-[#5b8ab8] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+              className={`px-3 py-2 flex items-center gap-1.5 text-sm font-medium transition-colors ${viewMode === 'calendar' ? 'bg-[#2457A7] text-white' : 'bg-white text-[#718096] hover:bg-[#F0F5FA]'}`}
             >
               <Calendar className="h-4 w-4" /> Calendar
             </button>
@@ -341,9 +347,9 @@ export function AppointmentsWorkspace({ openNew = false }: { openNew?: boolean }
                   <div
                     key={i}
                     onClick={() => setSelectedCalendarDay(isSelected ? null : dateStr)}
-                    className={`bg-white min-h-[72px] p-1.5 cursor-pointer hover:bg-blue-50 transition-colors ${isSelected ? 'ring-2 ring-[#5b8ab8] ring-inset' : ''}`}
+                    className={`bg-white min-h-[72px] p-1.5 cursor-pointer hover:bg-[#F0F5FA] transition-colors ${isSelected ? 'ring-2 ring-[#2457A7] ring-inset' : ''}`}
                   >
-                    <span className={`text-sm font-semibold inline-block w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-[#5b8ab8] text-white' : 'text-gray-800'}`}>
+                    <span className={`text-sm font-semibold inline-block w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-[#2457A7] text-white' : 'text-[#263548]'}`}>
                       {day}
                     </span>
                     <div className="mt-1 space-y-0.5">

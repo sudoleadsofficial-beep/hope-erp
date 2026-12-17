@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Role } from '../auth/roles';
+import { generateNextSequentialId, ID_LOCK_KEYS } from '../common/id-generator';
 import { PrismaService } from '../common/prisma.service';
 import { UpdateInvoiceStatusDto, UpsertInvoiceDto } from './dto';
 
@@ -36,7 +37,7 @@ export class BillingController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  @Roles(Role.ADMIN, Role.RECEPTIONIST, Role.PHARMACIST)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST, Role.STAFF)
   listInvoices(@Query('take') take?: string, @Query('skip') skip?: string) {
     const limit = Math.min(Number(take ?? 1000), 1000);
     const offset = Math.max(Number(skip ?? 0), 0);
@@ -49,7 +50,7 @@ export class BillingController {
   }
 
   @Get('patient/:patientId/current')
-  @Roles(Role.ADMIN, Role.RECEPTIONIST, Role.PHARMACIST)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST, Role.STAFF)
   async currentInvoice(@Param('patientId') patientId: string) {
     const invoice = await this.prisma.invoice.findFirst({
       where: { patientId, status: { in: ['DRAFT', 'UNPAID'] } },
@@ -63,19 +64,31 @@ export class BillingController {
   @Roles(Role.ADMIN, Role.RECEPTIONIST)
   createInvoice(@Body() body: UpsertInvoiceDto) {
     const { items, subtotalCents, totalCents } = calculateTotals(body);
-    return this.prisma.invoice.create({
-      data: {
-        invoiceNo: body.invoiceNo,
-        patientId: body.patientId,
-        status: body.status,
-        subtotalCents,
-        discountCents: body.discountCents,
-        taxCents: body.taxCents,
-        totalCents,
-        paymentMode: body.paymentMode,
-        items: { create: items }
-      },
-      include: { patient: true, items: true }
+    return this.prisma.$transaction(async (tx) => {
+      const invoiceNo = body.invoiceNo?.trim()
+        ? body.invoiceNo.trim()
+        : await generateNextSequentialId(tx, {
+            table: 'Invoice',
+            column: 'invoiceNo',
+            prefix: 'INV-',
+            padLength: 3,
+            lockKey: ID_LOCK_KEYS.INVOICE
+          });
+
+      return tx.invoice.create({
+        data: {
+          invoiceNo,
+          patientId: body.patientId,
+          status: body.status,
+          subtotalCents,
+          discountCents: body.discountCents,
+          taxCents: body.taxCents,
+          totalCents,
+          paymentMode: body.paymentMode,
+          items: { create: items }
+        },
+        include: { patient: true, items: true }
+      });
     });
   }
 
@@ -88,7 +101,7 @@ export class BillingController {
       return tx.invoice.update({
         where: { id },
         data: {
-          invoiceNo: body.invoiceNo,
+          ...(body.invoiceNo?.trim() ? { invoiceNo: body.invoiceNo.trim() } : {}),
           patientId: body.patientId,
           status: body.status,
           subtotalCents,

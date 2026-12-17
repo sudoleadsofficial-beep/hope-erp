@@ -6,7 +6,7 @@ import './globals.css';
 import './zm.css';
 
 export const metadata: Metadata = {
-  title: 'ZM HMS — Hospital Management System',
+  title: 'HOPE ERP — Hospital Management System',
   description: 'Hospital Management System for clinical operations, pharmacy, billing, and administration.'
 };
 

@@ -12,7 +12,7 @@ export class VitalsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Get()
-  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.STAFF)
+  @Roles(Role.ADMIN, Role.DOCTOR, Role.RECEPTIONIST, Role.PHARMACIST, Role.STAFF)
   list(@Param('patientId') patientId: string, @Query('take') take?: string) {
     const limit = Math.min(Math.max(Number(take) || 12, 1), 100);
     return this.prisma.vital.findMany({

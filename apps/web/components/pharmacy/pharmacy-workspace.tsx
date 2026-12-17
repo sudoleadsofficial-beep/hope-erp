@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, FileText, PackagePlus, Search } from 'lucide-react';
+import { AlertTriangle, FileText, PackagePlus, Search, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ColumnDef } from '@tanstack/react-table';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,6 +15,7 @@ import { hospitalApi } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import type { CartItem, Invoice, InvoiceItem, Medicine, Patient } from '@/types/hospital';
 import { DataTable } from './data-table';
+import { InventoryIntelligencePanel } from './inventory-intelligence-panel';
 
 const emptyPrescription = {
   dosage: '1 tablet',
@@ -126,7 +127,7 @@ export function PharmacyWorkspace() {
         header: 'Stock',
         size: 80,
         cell: ({ row }) => (
-          <span className={row.original.quantity <= row.original.reorderLevel ? 'font-bold text-[#a33a2a]' : undefined}>
+          <span className={row.original.quantity <= row.original.reorderLevel ? 'font-bold text-[#D9534F]' : undefined}>
             {row.original.quantity}
           </span>
         )
@@ -367,7 +368,7 @@ export function PharmacyWorkspace() {
     }
 
     return {
-      id: existingId ?? `M${Date.now()}`,
+      id: existingId ?? '',
       name: medicineFormData.name.trim(),
       manufacturer: medicineFormData.manufacturer.trim(),
       category: medicineFormData.category.trim(),
@@ -433,18 +434,18 @@ export function PharmacyWorkspace() {
     <section className="clinical-panel min-h-[calc(100vh-132px)] p-4">
       <div className="mb-3 flex items-center justify-between border-b border-border pb-3">
         <div>
-          <h2 className="text-xl font-bold text-[#23313d]">Pharmacy</h2>
+          <h2 className="text-xl font-bold text-[#263548]">Pharmacy</h2>
           <p className="text-sm text-muted-foreground">Inventory control, prescription dispensing, and invoice posting</p>
         </div>
         <div className="flex items-center gap-2 text-sm">
           {lowStockCount > 0 && (
-            <div className="flex h-8 items-center gap-2 border border-[#d9a441] bg-[#fff8e5] px-3 font-semibold text-[#7a5412]">
+            <div className="flex h-8 items-center gap-2 border border-[#E5A84B] bg-[#FEF7ED] px-3 font-semibold text-[#D99A32] rounded-md">
               <AlertTriangle className="h-4 w-4" />
               {lowStockCount} low stock
             </div>
           )}
           {expiringCount > 0 && (
-            <div className="flex h-8 items-center gap-2 border border-red-300 bg-red-50 px-3 font-semibold text-red-700">
+            <div className="flex h-8 items-center gap-2 border border-[#D9534F]/30 bg-[#FDF1F0] px-3 font-semibold text-[#D9534F] rounded-md">
               <AlertTriangle className="h-4 w-4" />
               {expiringCount} expiring soon
             </div>
@@ -458,6 +459,10 @@ export function PharmacyWorkspace() {
         <TabsList>
           <TabsTrigger value="inventory">Inventory</TabsTrigger>
           <TabsTrigger value="dispense">Dispense Medicine</TabsTrigger>
+          <TabsTrigger value="intelligence" className="flex items-center gap-1.5 font-semibold text-[#2457A7]">
+            <Sparkles className="w-3.5 h-3.5 text-[#2A9D8F]" />
+            AI Intelligence & Forecasting
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="inventory">
@@ -584,6 +589,9 @@ export function PharmacyWorkspace() {
               : <div className="clinical-panel flex min-h-[620px] flex-col p-4 items-center justify-center text-gray-500"><p className="text-sm">Select a patient to begin prescribing</p></div>
             }
           </div>
+        </TabsContent>
+        <TabsContent value="intelligence">
+          <InventoryIntelligencePanel />
         </TabsContent>
       </Tabs>
 
@@ -974,9 +982,12 @@ function InvoicePreview({
   return (
     <aside className="clinical-panel flex min-h-[620px] flex-col p-4">
       <div className="mb-4 border-b border-border pb-3 text-center">
-        <h3 className="text-xl font-bold">HMS — HOSPITAL MANAGEMENT SYSTEM</h3>
-        <p className="text-xs text-muted-foreground">123 Medical City, Lahore, Pakistan</p>
-        <p className="text-xs text-muted-foreground">Phone: +92-42-123-4567 | Email: info@hms.com</p>
+        <h3 className="text-xl font-bold">HOPE ERP — HOSPITAL MANAGEMENT SYSTEM</h3>
+        <p className="text-xs text-muted-foreground">Plot 42, Block 5, Clifton, Karachi, Pakistan</p>
+        <p className="text-xs text-muted-foreground">Phone: +92-21-3587-9000 | Email: info@hopehospital.pk</p>
+
+
+
       </div>
       <div className="mb-4">
         <div className="flex items-center gap-2">

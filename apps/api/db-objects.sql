@@ -1,238 +1,249 @@
 -- ============================================================
--- HMS — Views, Triggers, Stored Procedures
--- Run via: sqlcmd -S localhost -d zm_hospital -U hms_app -P HmsApp@12345 -i db-objects.sql
+-- HMS — PostgreSQL Views, Triggers, Stored Functions
+-- Database: hope_erp_db
 -- ============================================================
 
-USE zm_hospital;
-GO
+-- ============================================================
+-- 1. AUDIT LOG TABLE
+-- ============================================================
+CREATE TABLE IF NOT EXISTS "AuditLog" (
+  "id" SERIAL PRIMARY KEY,
+  "tableName" VARCHAR(100) NOT NULL,
+  "action" VARCHAR(20) NOT NULL,
+  "recordId" VARCHAR(191) NULL,
+  "changedAt" TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  "details" TEXT NULL
+);
 
 -- ============================================================
--- VIEWS
+-- 2. INDEXES
+-- ============================================================
+CREATE INDEX IF NOT EXISTS "idx_patient_name"         ON "Patient"("name");
+CREATE INDEX IF NOT EXISTS "idx_appointment_date"     ON "Appointment"("date");
+CREATE INDEX IF NOT EXISTS "idx_appointment_patient"  ON "Appointment"("patientId");
+CREATE INDEX IF NOT EXISTS "idx_appointment_doctor"   ON "Appointment"("doctorId");
+CREATE INDEX IF NOT EXISTS "idx_invoice_patient"      ON "Invoice"("patientId");
+CREATE INDEX IF NOT EXISTS "idx_invoice_status"       ON "Invoice"("status");
+CREATE INDEX IF NOT EXISTS "idx_medicine_name"        ON "Medicine"("name");
+CREATE INDEX IF NOT EXISTS "idx_medicine_category"    ON "Medicine"("category");
+CREATE INDEX IF NOT EXISTS "idx_dispensation_patient" ON "Dispensation"("patientId");
+
+-- ============================================================
+-- 3. VIEWS
 -- ============================================================
 
--- 1. Patient Summary View
-CREATE OR ALTER VIEW [dbo].[vw_PatientSummary] AS
+-- 3.1 Patient Summary View
+CREATE OR REPLACE VIEW "vw_PatientSummary" AS
 SELECT
-  p.id                                    AS PatientId,
-  p.name                                  AS PatientName,
+  p.id                                    AS "PatientId",
+  p.name                                  AS "PatientName",
   p.age,
   p.gender,
-  p.bloodGroup,
+  p."bloodGroup",
   p.contact,
-  COUNT(DISTINCT a.id)                    AS TotalAppointments,
-  COUNT(DISTINCT i.id)                    AS TotalInvoices,
-  COALESCE(SUM(i.totalCents) / 100.0, 0) AS TotalBilledRs
-FROM [dbo].[Patient] p
-LEFT JOIN [dbo].[Appointment] a ON a.patientId = p.id
-LEFT JOIN [dbo].[Invoice]     i ON i.patientId = p.id
-GROUP BY p.id, p.name, p.age, p.gender, p.bloodGroup, p.contact;
-GO
+  COUNT(DISTINCT a.id)                    AS "TotalAppointments",
+  COUNT(DISTINCT i.id)                    AS "TotalInvoices",
+  COALESCE(SUM(i."totalCents") / 100.0, 0) AS "TotalBilledRs"
+FROM "Patient" p
+LEFT JOIN "Appointment" a ON a."patientId" = p.id
+LEFT JOIN "Invoice"     i ON i."patientId" = p.id
+GROUP BY p.id, p.name, p.age, p.gender, p."bloodGroup", p.contact;
 
--- 2. Doctor Schedule View
-CREATE OR ALTER VIEW [dbo].[vw_DoctorSchedule] AS
+-- 3.2 Doctor Schedule View
+CREATE OR REPLACE VIEW "vw_DoctorSchedule" AS
 SELECT
-  d.id              AS DoctorId,
-  d.name            AS DoctorName,
+  d.id              AS "DoctorId",
+  d.name            AS "DoctorName",
   d.specialization,
   d.qualification,
-  a.id              AS AppointmentId,
-  a.date            AS AppointmentDate,
-  a.time            AS AppointmentTime,
-  a.status          AS AppointmentStatus,
-  a.type            AS AppointmentType,
-  p.name            AS PatientName
-FROM [dbo].[Doctor] d
-LEFT JOIN [dbo].[Appointment] a ON a.doctorId = d.id
-LEFT JOIN [dbo].[Patient]     p ON p.id       = a.patientId;
-GO
+  a.id              AS "AppointmentId",
+  a.date            AS "AppointmentDate",
+  a.time            AS "AppointmentTime",
+  a.status          AS "AppointmentStatus",
+  a.type            AS "AppointmentType",
+  p.name            AS "PatientName"
+FROM "Doctor" d
+LEFT JOIN "Appointment" a ON a."doctorId" = d.id
+LEFT JOIN "Patient"     p ON p.id       = a."patientId";
 
--- 3. Pharmacy Stock View
-CREATE OR ALTER VIEW [dbo].[vw_PharmacyStock] AS
+-- 3.3 Pharmacy Stock View
+CREATE OR REPLACE VIEW "vw_PharmacyStock" AS
 SELECT
   m.id,
-  m.name               AS MedicineName,
+  m.name               AS "MedicineName",
   m.category,
   m.manufacturer,
-  m.quantity           AS CurrentStock,
-  m.reorderLevel,
-  m.priceCents / 100.0 AS PriceRs,
-  m.expiryDate,
+  m.quantity           AS "CurrentStock",
+  m."reorderLevel",
+  m."priceCents" / 100.0 AS "PriceRs",
+  m."expiryDate",
   CASE
-    WHEN m.quantity = 0               THEN 'OUT OF STOCK'
-    WHEN m.quantity <= m.reorderLevel THEN 'LOW STOCK'
-    ELSE                                   'IN STOCK'
-  END                  AS StockStatus
-FROM [dbo].[Medicine] m;
-GO
+    WHEN m.quantity = 0                 THEN 'OUT OF STOCK'
+    WHEN m.quantity <= m."reorderLevel" THEN 'LOW STOCK'
+    ELSE                                     'IN STOCK'
+  END                  AS "StockStatus"
+FROM "Medicine" m;
 
--- 4. Billing Overview View
-CREATE OR ALTER VIEW [dbo].[vw_BillingOverview] AS
+-- 3.4 Billing Overview View
+CREATE OR REPLACE VIEW "vw_BillingOverview" AS
 SELECT
-  i.id                    AS InvoiceId,
-  i.invoiceNo,
-  p.name                  AS PatientName,
+  i.id                    AS "InvoiceId",
+  i."invoiceNo",
+  p.name                  AS "PatientName",
   i.status,
-  i.subtotalCents / 100.0 AS SubtotalRs,
-  i.discountCents / 100.0 AS DiscountRs,
-  i.taxCents      / 100.0 AS TaxRs,
-  i.totalCents    / 100.0 AS TotalRs,
-  i.paymentMode,
-  i.createdAt             AS InvoiceDate
-FROM [dbo].[Invoice] i
-JOIN [dbo].[Patient] p ON p.id = i.patientId;
-GO
+  i."subtotalCents" / 100.0 AS "SubtotalRs",
+  i."discountCents" / 100.0 AS "DiscountRs",
+  i."taxCents"      / 100.0 AS "TaxRs",
+  i."totalCents"    / 100.0 AS "TotalRs",
+  i."paymentMode",
+  i."createdAt"             AS "InvoiceDate"
+FROM "Invoice" i
+JOIN "Patient" p ON p.id = i."patientId";
 
 -- ============================================================
--- TRIGGERS
+-- 4. TRIGGERS (via PL/pgSQL functions)
 -- ============================================================
 
--- 5. Patient INSERT audit trigger
-CREATE OR ALTER TRIGGER [dbo].[trg_Patient_AfterInsert]
-ON [dbo].[Patient]
-AFTER INSERT
-AS
+-- 4.1 Patient INSERT audit trigger
+CREATE OR REPLACE FUNCTION fn_patient_after_insert() RETURNS trigger AS $$
 BEGIN
-  SET NOCOUNT ON;
-  INSERT INTO [dbo].[AuditLog] (tableName, action, recordId, changedAt, details)
-  SELECT 'Patient', 'INSERT', id, GETDATE(), 'New patient registered: ' + name
-  FROM inserted;
+  INSERT INTO "AuditLog" ("tableName", "action", "recordId", "changedAt", "details")
+  VALUES ('Patient', 'INSERT', NEW.id, CURRENT_TIMESTAMP, 'New patient registered: ' || NEW.name);
+  RETURN NEW;
 END;
-GO
+$$ LANGUAGE plpgsql;
 
--- 6. Patient UPDATE audit trigger
-CREATE OR ALTER TRIGGER [dbo].[trg_Patient_AfterUpdate]
-ON [dbo].[Patient]
-AFTER UPDATE
-AS
-BEGIN
-  SET NOCOUNT ON;
-  INSERT INTO [dbo].[AuditLog] (tableName, action, recordId, changedAt, details)
-  SELECT 'Patient', 'UPDATE', i.id, GETDATE(), 'Patient record updated: ' + i.name
-  FROM inserted i;
-END;
-GO
+DROP TRIGGER IF EXISTS "trg_Patient_AfterInsert" ON "Patient";
+CREATE TRIGGER "trg_Patient_AfterInsert"
+AFTER INSERT ON "Patient"
+FOR EACH ROW EXECUTE FUNCTION fn_patient_after_insert();
 
--- 7. Patient DELETE audit trigger
-CREATE OR ALTER TRIGGER [dbo].[trg_Patient_AfterDelete]
-ON [dbo].[Patient]
-AFTER DELETE
-AS
+-- 4.2 Patient UPDATE audit trigger
+CREATE OR REPLACE FUNCTION fn_patient_after_update() RETURNS trigger AS $$
 BEGIN
-  SET NOCOUNT ON;
-  INSERT INTO [dbo].[AuditLog] (tableName, action, recordId, changedAt, details)
-  SELECT 'Patient', 'DELETE', id, GETDATE(), 'Patient deleted: ' + name
-  FROM deleted;
+  INSERT INTO "AuditLog" ("tableName", "action", "recordId", "changedAt", "details")
+  VALUES ('Patient', 'UPDATE', NEW.id, CURRENT_TIMESTAMP, 'Patient record updated: ' || NEW.name);
+  RETURN NEW;
 END;
-GO
+$$ LANGUAGE plpgsql;
 
--- 8. Invoice status change audit trigger
-CREATE OR ALTER TRIGGER [dbo].[trg_Invoice_AfterUpdate]
-ON [dbo].[Invoice]
-AFTER UPDATE
-AS
+DROP TRIGGER IF EXISTS "trg_Patient_AfterUpdate" ON "Patient";
+CREATE TRIGGER "trg_Patient_AfterUpdate"
+AFTER UPDATE ON "Patient"
+FOR EACH ROW EXECUTE FUNCTION fn_patient_after_update();
+
+-- 4.3 Patient DELETE audit trigger
+CREATE OR REPLACE FUNCTION fn_patient_after_delete() RETURNS trigger AS $$
 BEGIN
-  SET NOCOUNT ON;
-  IF UPDATE(status)
-  BEGIN
-    INSERT INTO [dbo].[AuditLog] (tableName, action, recordId, changedAt, details)
-    SELECT 'Invoice', 'STATUS_CHANGE', i.id, GETDATE(),
-           'Invoice ' + i.invoiceNo + ' status changed to: ' + i.status
-    FROM inserted i;
-  END
+  INSERT INTO "AuditLog" ("tableName", "action", "recordId", "changedAt", "details")
+  VALUES ('Patient', 'DELETE', OLD.id, CURRENT_TIMESTAMP, 'Patient deleted: ' || OLD.name);
+  RETURN OLD;
 END;
-GO
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS "trg_Patient_AfterDelete" ON "Patient";
+CREATE TRIGGER "trg_Patient_AfterDelete"
+AFTER DELETE ON "Patient"
+FOR EACH ROW EXECUTE FUNCTION fn_patient_after_delete();
+
+-- 4.4 Invoice status change audit trigger
+CREATE OR REPLACE FUNCTION fn_invoice_after_update() RETURNS trigger AS $$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status THEN
+    INSERT INTO "AuditLog" ("tableName", "action", "recordId", "changedAt", "details")
+    VALUES ('Invoice', 'STATUS_CHANGE', NEW.id, CURRENT_TIMESTAMP,
+            'Invoice ' || NEW."invoiceNo" || ' status changed to: ' || NEW.status);
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS "trg_Invoice_AfterUpdate" ON "Invoice";
+CREATE TRIGGER "trg_Invoice_AfterUpdate"
+AFTER UPDATE ON "Invoice"
+FOR EACH ROW EXECUTE FUNCTION fn_invoice_after_update();
 
 -- ============================================================
--- STORED PROCEDURES
+-- 5. STORED FUNCTIONS
 -- ============================================================
 
--- 9. Full patient history (appointments + invoices + dispensations)
-CREATE OR ALTER PROCEDURE [dbo].[sp_GetPatientHistory]
-  @PatientId NVARCHAR(191)
-AS
+-- 5.1 Low stock medicines
+CREATE OR REPLACE FUNCTION "sp_GetLowStockMedicines"()
+RETURNS TABLE (
+  id VARCHAR(191),
+  name VARCHAR(191),
+  category VARCHAR(191),
+  "CurrentStock" INTEGER,
+  "reorderLevel" INTEGER,
+  "PriceRs" NUMERIC,
+  "StockStatus" TEXT
+) AS $$
 BEGIN
-  SET NOCOUNT ON;
-
-  -- Patient info
-  SELECT id, name, age, gender, bloodGroup, contact, address, disease, allergies
-  FROM [dbo].[Patient] WHERE id = @PatientId;
-
-  -- Appointments
-  SELECT a.id, a.date, a.time, a.status, a.type, a.notes,
-         d.name AS DoctorName, d.specialization
-  FROM [dbo].[Appointment] a
-  JOIN [dbo].[Doctor] d ON d.id = a.doctorId
-  WHERE a.patientId = @PatientId ORDER BY a.date DESC;
-
-  -- Invoices
-  SELECT i.id, i.invoiceNo, i.status,
-         i.totalCents / 100.0 AS TotalRs, i.paymentMode, i.createdAt
-  FROM [dbo].[Invoice] i
-  WHERE i.patientId = @PatientId ORDER BY i.createdAt DESC;
-
-  -- Dispensations
-  SELECT m.name AS MedicineName, di.quantity, di.dosage,
-         di.frequency, di.duration, disp.createdAt AS DispensedAt
-  FROM [dbo].[Dispensation] disp
-  JOIN [dbo].[DispensationItem] di ON di.dispensationId = disp.id
-  JOIN [dbo].[Medicine]         m  ON m.id = di.medicineId
-  WHERE disp.patientId = @PatientId ORDER BY disp.createdAt DESC;
-END;
-GO
-
--- 10. Get medicines at or below reorder level
-CREATE OR ALTER PROCEDURE [dbo].[sp_GetLowStockMedicines]
-AS
-BEGIN
-  SET NOCOUNT ON;
-  SELECT id, name, category, quantity AS CurrentStock,
-         reorderLevel, priceCents / 100.0 AS PriceRs,
-         CASE
-           WHEN quantity = 0               THEN 'OUT OF STOCK'
-           WHEN quantity <= reorderLevel   THEN 'LOW STOCK'
-         END AS StockStatus
-  FROM [dbo].[Medicine]
-  WHERE quantity <= reorderLevel
-  ORDER BY quantity ASC;
-END;
-GO
-
--- 11. Doctor appointment stats
-CREATE OR ALTER PROCEDURE [dbo].[sp_GetDoctorStats]
-AS
-BEGIN
-  SET NOCOUNT ON;
+  RETURN QUERY
   SELECT
-    d.id, d.name AS DoctorName, d.specialization, d.qualification,
-    COUNT(a.id)                                              AS TotalAppointments,
-    SUM(CASE WHEN a.status = 'Completed' THEN 1 ELSE 0 END) AS Completed,
-    SUM(CASE WHEN a.status = 'Pending'   THEN 1 ELSE 0 END) AS Pending,
-    SUM(CASE WHEN a.status = 'Cancelled' THEN 1 ELSE 0 END) AS Cancelled
-  FROM [dbo].[Doctor] d
-  LEFT JOIN [dbo].[Appointment] a ON a.doctorId = d.id
+    m.id, m.name, m.category, m.quantity AS "CurrentStock",
+    m."reorderLevel", (m."priceCents" / 100.0)::NUMERIC AS "PriceRs",
+    CASE
+      WHEN m.quantity = 0                 THEN 'OUT OF STOCK'::TEXT
+      WHEN m.quantity <= m."reorderLevel" THEN 'LOW STOCK'::TEXT
+      ELSE                                     'IN STOCK'::TEXT
+    END AS "StockStatus"
+  FROM "Medicine" m
+  WHERE m.quantity <= m."reorderLevel"
+  ORDER BY m.quantity ASC;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 5.2 Doctor appointment stats
+CREATE OR REPLACE FUNCTION "sp_GetDoctorStats"()
+RETURNS TABLE (
+  id VARCHAR(191),
+  "DoctorName" VARCHAR(191),
+  specialization VARCHAR(191),
+  qualification VARCHAR(191),
+  "TotalAppointments" BIGINT,
+  "Completed" BIGINT,
+  "Pending" BIGINT,
+  "Cancelled" BIGINT
+) AS $$
+BEGIN
+  RETURN QUERY
+  SELECT
+    d.id, d.name AS "DoctorName", d.specialization, d.qualification,
+    COUNT(a.id) AS "TotalAppointments",
+    COUNT(CASE WHEN a.status = 'Completed' THEN 1 END) AS "Completed",
+    COUNT(CASE WHEN a.status = 'Pending'   THEN 1 END) AS "Pending",
+    COUNT(CASE WHEN a.status = 'Cancelled' THEN 1 END) AS "Cancelled"
+  FROM "Doctor" d
+  LEFT JOIN "Appointment" a ON a."doctorId" = d.id
   GROUP BY d.id, d.name, d.specialization, d.qualification
-  ORDER BY TotalAppointments DESC;
+  ORDER BY "TotalAppointments" DESC;
 END;
-GO
+$$ LANGUAGE plpgsql;
 
--- 12. Monthly revenue breakdown
-CREATE OR ALTER PROCEDURE [dbo].[sp_GetMonthlyRevenue]
-AS
+-- 5.3 Monthly revenue breakdown
+CREATE OR REPLACE FUNCTION "sp_GetMonthlyRevenue"()
+RETURNS TABLE (
+  "Year" DOUBLE PRECISION,
+  "Month" DOUBLE PRECISION,
+  "MonthName" TEXT,
+  "TotalInvoices" BIGINT,
+  "TotalRevenueRs" NUMERIC,
+  "PaidRs" NUMERIC,
+  "UnpaidRs" NUMERIC
+) AS $$
 BEGIN
-  SET NOCOUNT ON;
+  RETURN QUERY
   SELECT
-    YEAR(createdAt)            AS [Year],
-    MONTH(createdAt)           AS [Month],
-    DATENAME(MONTH, createdAt) AS MonthName,
-    COUNT(*)                   AS TotalInvoices,
-    SUM(totalCents) / 100.0    AS TotalRevenueRs,
-    SUM(CASE WHEN status = 'PAID'   THEN totalCents ELSE 0 END) / 100.0 AS PaidRs,
-    SUM(CASE WHEN status = 'UNPAID' THEN totalCents ELSE 0 END) / 100.0 AS UnpaidRs
-  FROM [dbo].[Invoice]
-  GROUP BY YEAR(createdAt), MONTH(createdAt), DATENAME(MONTH, createdAt)
-  ORDER BY [Year] DESC, [Month] DESC;
+    EXTRACT(YEAR FROM i."createdAt") AS "Year",
+    EXTRACT(MONTH FROM i."createdAt") AS "Month",
+    TO_CHAR(i."createdAt", 'Month') AS "MonthName",
+    COUNT(*) AS "TotalInvoices",
+    (COALESCE(SUM(i."totalCents"), 0) / 100.0)::NUMERIC AS "TotalRevenueRs",
+    (COALESCE(SUM(CASE WHEN i.status = 'PAID'   THEN i."totalCents" ELSE 0 END), 0) / 100.0)::NUMERIC AS "PaidRs",
+    (COALESCE(SUM(CASE WHEN i.status = 'UNPAID' THEN i."totalCents" ELSE 0 END), 0) / 100.0)::NUMERIC AS "UnpaidRs"
+  FROM "Invoice" i
+  GROUP BY EXTRACT(YEAR FROM i."createdAt"), EXTRACT(MONTH FROM i."createdAt"), TO_CHAR(i."createdAt", 'Month')
+  ORDER BY "Year" DESC, "Month" DESC;
 END;
-GO
-
-PRINT 'All views, triggers and stored procedures created successfully.';
-GO
+$$ LANGUAGE plpgsql;

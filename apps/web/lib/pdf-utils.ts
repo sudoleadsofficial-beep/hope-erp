@@ -1,11 +1,11 @@
 import jsPDF from 'jspdf';
-import type { Patient, Invoice } from '@/types/hospital';
+import type { Patient, Invoice, AiReportInsights } from '@/types/hospital';
 
 const HOSPITAL_HEADER = {
-  name: 'HMS — HOSPITAL MANAGEMENT SYSTEM',
-  address: '123 Medical City, Lahore, Pakistan',
-  phone: '+92-42-123-4567',
-  email: 'info@hms.com'
+  name: 'HOPE HOSPITAL & MEDICAL CENTRE',
+  address: 'Plot 42, Block 5, Clifton, Karachi, Pakistan',
+  phone: '+92-21-3587-9000',
+  email: 'info@hopehospital.pk'
 };
 
 const LINE_HEIGHT = 7;
@@ -36,7 +36,7 @@ function addFooter(doc: jsPDF) {
   doc.setFont('helvetica', 'normal');
   doc.setDrawColor(200, 200, 200);
   doc.line(MARGIN, FOOTER_LINE_Y, PAGE_WIDTH - MARGIN, FOOTER_LINE_Y);
-  doc.text(`Generated on: ${new Date().toLocaleDateString()}`, PAGE_WIDTH / 2, FOOTER_Y, { align: 'center' });
+  doc.text(`Generated on: ${new Date().toLocaleDateString()} | HOPE Hospital ERP (Simulated Demo)`, PAGE_WIDTH / 2, FOOTER_Y, { align: 'center' });
 }
 
 function checkPageBreak(doc: jsPDF, yPos: number, needed = LINE_HEIGHT): number {
@@ -117,6 +117,7 @@ export function generateInvoicePDF(invoice: Invoice) {
   doc.setFont('helvetica', 'bold');
   doc.text('Patient Information:', MARGIN, yPos);
   yPos += 7;
+  doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
   doc.text(`ID: ${invoice.patientId}`, MARGIN, yPos);
   yPos += 7;
@@ -186,5 +187,95 @@ export function generateInvoicePDF(invoice: Invoice) {
   addFooter(doc);
 
   const fileName = `Invoice_${invoice.invoiceNo}_${new Date().toISOString().split('T')[0]}.pdf`;
+  doc.save(fileName);
+}
+
+export function generateAiInsightsPDF(insights: AiReportInsights) {
+  const doc = new jsPDF();
+  addHospitalHeader(doc);
+
+  let yPos = MARGIN + 35;
+  doc.setFontSize(14);
+  doc.setFont('helvetica', 'bold');
+  doc.text('EXECUTIVE PERFORMANCE & AI REPORT', MARGIN, yPos);
+
+  yPos += 8;
+  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Period: ${insights.period} | Generated: ${new Date(insights.generatedAt).toLocaleString()}`, MARGIN, yPos);
+
+  yPos += 10;
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Executive Summary:', MARGIN, yPos);
+
+  yPos += 6;
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  const summaryLines = doc.splitTextToSize(insights.executiveSummary, CONTENT_WIDTH);
+  summaryLines.forEach((line: string) => {
+    yPos = checkPageBreak(doc, yPos);
+    doc.text(line, MARGIN, yPos);
+    yPos += 5;
+  });
+
+  yPos += 6;
+  yPos = checkPageBreak(doc, yPos, 40);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Key Operational KPIs:', MARGIN, yPos);
+  yPos += 7;
+
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  const kpis = [
+    `Total Registered Patients: ${insights.kpis.totalPatients}`,
+    `Total Scheduled Appointments: ${insights.kpis.totalAppointments}`,
+    `Bed Occupancy Rate: ${insights.kpis.bedOccupancyRate}%`,
+    `Total Billed Revenue: PKR ${insights.kpis.totalRevenueRupees.toLocaleString()}`,
+    `Outstanding Unpaid Invoices: PKR ${insights.kpis.unpaidRevenueRupees.toLocaleString()}`,
+    `Top Volume Department: ${insights.kpis.topDepartment}`,
+    `Medicines Dispensed (YTD): ${insights.kpis.medicineDispensedCount} units`
+  ];
+
+  kpis.forEach((kpi) => {
+    yPos = checkPageBreak(doc, yPos);
+    doc.text(`• ${kpi}`, MARGIN + 4, yPos);
+    yPos += 6;
+  });
+
+  yPos += 6;
+  yPos = checkPageBreak(doc, yPos, 30);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Observations & Trends:', MARGIN, yPos);
+  yPos += 7;
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+
+  insights.observations.forEach((obs) => {
+    yPos = checkPageBreak(doc, yPos);
+    doc.text(`✓ ${obs}`, MARGIN + 4, yPos);
+    yPos += 6;
+  });
+
+  yPos += 6;
+  yPos = checkPageBreak(doc, yPos, 30);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  doc.text('Action Items & Executive Recommendations:', MARGIN, yPos);
+  yPos += 7;
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+
+  insights.recommendedActions.forEach((act) => {
+    yPos = checkPageBreak(doc, yPos);
+    doc.text(`➔ ${act}`, MARGIN + 4, yPos);
+    yPos += 6;
+  });
+
+  addFooter(doc);
+
+  const fileName = `HOPE_Hospital_Executive_Report_${new Date().toISOString().split('T')[0]}.pdf`;
   doc.save(fileName);
 }

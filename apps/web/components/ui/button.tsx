@@ -4,14 +4,16 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex h-8 items-center justify-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-[#2457A7] focus-visible:ring-offset-1',
   {
     variants: {
       variant: {
-        default: 'border-primary bg-primary text-primary-foreground hover:bg-[#3f78aa]',
-        outline: 'border-border bg-white text-foreground hover:bg-muted',
-        ghost: 'border-transparent bg-transparent hover:bg-muted',
-        destructive: 'border-destructive bg-destructive text-destructive-foreground hover:bg-[#9f2828]'
+        default: 'border-transparent bg-[#2457A7] text-white hover:bg-[#1D4687] shadow-sm',
+        secondary: 'border-transparent bg-[#2A9D8F] text-white hover:bg-[#238276] shadow-sm',
+        outline: 'border-[#E2E8F0] bg-white text-[#263548] hover:bg-[#F0F5FA] hover:text-[#2457A7]',
+        ghost: 'border-transparent bg-transparent text-[#263548] hover:bg-[#F0F5FA]',
+        warning: 'border-transparent bg-[#E5A84B] text-white hover:bg-[#D99A32] shadow-sm',
+        destructive: 'border-transparent bg-[#D9534F] text-white hover:bg-[#C9302C] shadow-sm'
       },
       size: {
         default: 'h-8 px-3',
